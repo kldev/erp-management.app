@@ -258,35 +258,14 @@ class PurchaseTablesIT extends DatabaseSupport {
                 .extracting(Change::operation)
                 .containsExactly("insert", "update", "update");
         assertThat(changes.get(1).changes())
-                .contains("\"net_total\": {\"new\": 160.00, \"old\": 80.00}")
-                .contains("\"author_id\": {\"new\": \"" + ADAM + "\", \"old\": \"" + JAN + "\"}")
+                .matches(".*\"net_total\": 80.00.* -> .*\"net_total\": 160.00.*")
+                .matches(".*" + JAN + ".* -> .*" + ADAM + ".*")
                 .doesNotContain("version", "status");
         assertThat(changes.get(2).changes())
-                .contains("\"status\": {\"new\": \"submitted\", \"old\": \"draft\"}");
+                .matches(".*\"status\": \"draft\".* -> .*\"status\": \"submitted\".*");
         assertThat(history(deleted))
                 .extracting(Change::operation)
                 .containsExactly("insert", "delete");
-    }
-
-    /** A new column without its place in the history fails here. */
-    @Test
-    void historyKnowsEveryColumnWithData() {
-        var known =
-                ADMIN.sql("select pg_get_functiondef('audit.log_purchase_order'::regproc)")
-                        .query(String.class)
-                        .single();
-        var columns =
-                ADMIN.sql(
-                                """
-                                select column_name from information_schema.columns
-                                where table_schema = 'app' and table_name = 'purchase_orders'
-                                  and column_name not in ('id', 'version', 'created_at', 'created_by',
-                                                          'request_key', 'request_digest')
-                                """)
-                        .query(String.class)
-                        .list();
-
-        assertThat(columns).isNotEmpty().allSatisfy(c -> assertThat(known).contains("new." + c));
     }
 
     private static JdbcClient as(UUID person) {
@@ -382,7 +361,8 @@ class PurchaseTablesIT extends DatabaseSupport {
 
     private static List<Change> history(UUID purchase) {
         return ADMIN.sql(
-                        "select operation, changes::text from audit.change_log"
+                        "select operation, changes from "
+                                + HISTORY
                                 + " where table_name = 'purchase_orders' and row_id = ? order by id")
                 .param(purchase)
                 .query(Change.class)

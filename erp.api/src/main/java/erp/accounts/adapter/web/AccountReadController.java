@@ -7,6 +7,8 @@ import erp.accounts.domain.AccountStatus;
 import erp.accounts.domain.Role;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
+import erp.shared.adapter.web.SearchText;
+import erp.shared.adapter.web.TotalResponse;
 import erp.shared.application.Chunk;
 import erp.shared.domain.Checks;
 import erp.shared.domain.GeneralErrors;
@@ -14,6 +16,7 @@ import erp.shared.domain.Permission;
 import erp.shared.domain.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -43,7 +46,10 @@ class AccountReadController {
             description =
                     "A page and the information whether there is another one, without the total.")
     ResponseEntity<Chunk<AccountResponse>> listAccounts(
-            @Parameter(description = "Part of the name or e-mail") @RequestParam(required = false)
+            @Parameter(
+                            description = "Part of the name or e-mail",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
+                    @RequestParam(required = false)
                     String search,
             @Parameter(description = "Only accounts with this status")
                     @RequestParam(required = false)
@@ -67,6 +73,25 @@ class AccountReadController {
                                 accounts.list(filter, page, size).map(AccountResponse::of)));
     }
 
+    @GetMapping("/count")
+    @RequirePermission(Permission.ACCOUNTS_MANAGE)
+    @Operation(summary = "Count accounts", description = TotalResponse.DESCRIPTION)
+    ResponseEntity<TotalResponse> countAccounts(
+            @Parameter(
+                            description = "Part of the name or e-mail",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
+                    @RequestParam(required = false)
+                    String search,
+            @Parameter(description = "Only accounts with this status")
+                    @RequestParam(required = false)
+                    String status,
+            @Parameter(description = "Only accounts with this role") @RequestParam(required = false)
+                    String role) {
+        return Problems.respond(
+                filter(search, status, role),
+                filter -> ResponseEntity.ok(new TotalResponse(accounts.count(filter))));
+    }
+
     @GetMapping("/{id}")
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
     @Operation(summary = "Get an account")
@@ -82,7 +107,10 @@ class AccountReadController {
     /** Codes of the address are checked here, because the domain gets only known values. */
     private static Result<Accounts.Filter> filter(String search, String status, String role) {
         var checks = new Checks();
-        var text = search == null || search.isBlank() ? null : checks.text("search", search, 200);
+        var text =
+                search == null || search.isBlank()
+                        ? null
+                        : checks.text("search", search, SearchText.MAX_LENGTH);
         var knownStatus = status == null ? null : AccountStatus.of(status).orElse(null);
         if (status != null && knownStatus == null) {
             checks.add("status", GeneralErrors.INVALID_FORMAT);

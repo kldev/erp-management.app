@@ -15,10 +15,14 @@ spring:
     password: ${DB_OWNER_PASSWORD}
     default-schema: migrations
     connect-retries: 10
+    # A file that only replaced a view or a function may disappear, after a migration has dropped the object.
+    ignore-migration-patterns: "*:future,repeatable:missing"
 
 erp:
   # Address of the pages that may send changes to the API.
   public-origin: ${ERP_PUBLIC_ORIGIN:http://localhost:3000}
+  # Networks of the front end, which says where a browser connected from. Separated by commas, nobody when empty.
+  trusted-proxies: ${ERP_TRUSTED_PROXIES:127.0.0.0/8,::1/128}
   # The rest gets 503 at once. All of these fit into the memory and wait for the database for a moment only.
   requests-at-once: ${ERP_REQUESTS_AT_ONCE:200}
   # Used only when there are no accounts yet. The defaults are for local work only.

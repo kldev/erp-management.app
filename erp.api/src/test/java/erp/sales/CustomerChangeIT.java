@@ -28,7 +28,7 @@ class CustomerChangeIT extends CustomersSupport {
             assertThat(shown.get(field)).as(field).isEqualTo(changed.get(field));
         }
         assertThat(lastChange(customer))
-                .contains("\"tax_number\": {\"new\": null, \"old\": \"1234563218\"}");
+                .matches(".*\"tax_number\": \"1234563218\".* -> .*\"tax_number\": null.*");
     }
 
     @Test
@@ -49,11 +49,11 @@ class CustomerChangeIT extends CustomersSupport {
             quoteCharacter = '`',
             textBlock =
                     """
-                    email   | "nowy@example.com" | {"email": {"new": "nowy@example.com", "old": "biuro@example.com"}}
-                    email   | ""                 | {"email": {"new": "", "old": "biuro@example.com"}}
-                    phone   | "12 345"           | {"phone": {"new": "12 345", "old": "+48 123 456 789"}}
-                    phone   | null               | {"phone": {"new": "", "old": "+48 123 456 789"}}
-                    address | {"street":"Długa 1","postalCode":"80-001","city":"Gdańsk","country":"PL"} | {"city": {"new": "Gdańsk", "old": "Kraków"}, "postal_code": {"new": "80-001", "old": "30-001"}}
+                    email   | "nowy@example.com" | {"email": "biuro@example.com"} -> {"email": "nowy@example.com"}
+                    email   | ""                 | {"email": "biuro@example.com"} -> {"email": ""}
+                    phone   | "12 345"           | {"phone": "+48 123 456 789"} -> {"phone": "12 345"}
+                    phone   | null               | {"phone": "+48 123 456 789"} -> {"phone": ""}
+                    address | {"street":"Długa 1","postalCode":"80-001","city":"Gdańsk","country":"PL"} | {"city": "Kraków", "postal_code": "30-001"} -> {"city": "Gdańsk", "postal_code": "80-001"}
                     """)
     void changesOnePart(String part, String value, String change) throws Exception {
         var customer = created(company());
@@ -75,8 +75,7 @@ class CustomerChangeIT extends CustomersSupport {
                 .isEqualTo(before.without(List.of(part, "version")));
         assertThat(lastChange(customer)).isEqualTo(change);
         assertThat(
-                        ADMIN.sql(
-                                        "select actor_id from audit.change_log where operation = 'update'")
+                        ADMIN.sql("select actor_id from " + HISTORY + " where operation = 'update'")
                                 .query(UUID.class)
                                 .single())
                 .isEqualTo(piotr);
@@ -103,10 +102,8 @@ class CustomerChangeIT extends CustomersSupport {
         assertThat(lastChange(customer))
                 .isEqualTo(
                         """
-                        {"kind": {"new": "person", "old": "company"}, \
-                        "name": {"new": "Jan Nowak", "old": "Biuro Plus"}, \
-                        "tax_number": {"new": null, "old": "1234563218"}, \
-                        "tax_country": {"new": null, "old": "PL"}}\
+                        {"kind": "company", "name": "Biuro Plus", "tax_number": "1234563218", "tax_country": "PL"} -> \
+                        {"kind": "person", "name": "Jan Nowak", "tax_number": null, "tax_country": null}\
                         """);
 
         var company =
@@ -191,7 +188,8 @@ class CustomerChangeIT extends CustomersSupport {
 
     private static String lastChange(UUID id) {
         return ADMIN.sql(
-                        "select changes::text from audit.change_log"
+                        "select changes from "
+                                + HISTORY
                                 + " where row_id = ? order by id desc limit 1")
                 .param(id)
                 .query(String.class)

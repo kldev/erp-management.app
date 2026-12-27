@@ -57,6 +57,9 @@ public interface PurchaseOrders {
     /** From the newest one. */
     Chunk<Summary> list(Filter filter, int page, int size);
 
+    /** Everything that the pages of the list have together. */
+    long count(Filter filter);
+
     /** Only of the current actor. Nobody finds a purchase of others. */
     Optional<FirstRequest> findByRequestKey(UUID requestKey);
 

@@ -4,6 +4,7 @@ import erp.accounts.domain.AccountErrors;
 import erp.shared.domain.Checks;
 import erp.shared.domain.Email;
 import erp.shared.domain.Result;
+import java.net.InetAddress;
 import java.security.SecureRandom;
 import java.util.Base64;
 import org.springframework.stereotype.Service;
@@ -15,15 +16,22 @@ public class SignIn {
 
     private final Sessions sessions;
     private final PasswordHasher hasher;
+    private final SignInLimit limit;
     private final SecureRandom random = new SecureRandom();
 
-    SignIn(Sessions sessions, PasswordHasher hasher) {
+    SignIn(Sessions sessions, PasswordHasher hasher, SignInLimit limit) {
         this.sessions = sessions;
         this.hasher = hasher;
+        this.limit = limit;
     }
 
-    /** Returns the key of the new session. All the reasons of a refusal look the same. */
-    public Result<String> handle(String email, String password) {
+    /** Returns the key of the new session. Wrong data always give the same answer. */
+    public Result<String> handle(InetAddress client, String email, String password) {
+        // First, so a refused attempt costs neither a query nor a comparison.
+        if (limit.isReached(client)) {
+            return Result.refused(AccountErrors.TOO_MANY_ATTEMPTS);
+        }
+
         var checks = new Checks();
         var login = checks.text("email", email, Email.MAX_LENGTH);
         checks.required("password", password);
@@ -39,9 +47,11 @@ public class SignIn {
                 hasher.matches(
                         password, candidate.map(Sessions.Candidate::passwordHash).orElse(null));
         if (candidate.isEmpty()) {
+            limit.failed(client);
             return Result.refused(AccountErrors.INVALID_CREDENTIALS);
         }
         if (!matches) {
+            limit.failed(client);
             sessions.wrongPassword(candidate.get().accountId());
             return Result.refused(AccountErrors.INVALID_CREDENTIALS);
         }

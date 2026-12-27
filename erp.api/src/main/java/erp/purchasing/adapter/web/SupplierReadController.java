@@ -4,6 +4,8 @@ import erp.purchasing.application.Suppliers;
 import erp.purchasing.domain.Supplier;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
+import erp.shared.adapter.web.SearchText;
+import erp.shared.adapter.web.TotalResponse;
 import erp.shared.application.Chunk;
 import erp.shared.domain.Checks;
 import erp.shared.domain.GeneralErrors;
@@ -11,6 +13,7 @@ import erp.shared.domain.Permission;
 import erp.shared.domain.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -40,7 +43,9 @@ class SupplierReadController {
             description =
                     "A page sorted by name and the information whether there is another one, without the total.")
     ResponseEntity<Chunk<SupplierResponse>> listSuppliers(
-            @Parameter(description = "Part of the name, e-mail or tax number")
+            @Parameter(
+                            description = "Part of the name, e-mail or tax number",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
                     @RequestParam(required = false)
                     String search,
             @Parameter(description = "Only active or only inactive suppliers")
@@ -63,6 +68,23 @@ class SupplierReadController {
                                 suppliers.list(filter, page, size).map(SupplierResponse::of)));
     }
 
+    @GetMapping("/count")
+    @RequirePermission(Permission.SUPPLIERS_MANAGE)
+    @Operation(summary = "Count suppliers", description = TotalResponse.DESCRIPTION)
+    ResponseEntity<TotalResponse> countSuppliers(
+            @Parameter(
+                            description = "Part of the name, e-mail or tax number",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
+                    @RequestParam(required = false)
+                    String search,
+            @Parameter(description = "Only active or only inactive suppliers")
+                    @RequestParam(required = false)
+                    Boolean active) {
+        return Problems.respond(
+                filter(search, active),
+                filter -> ResponseEntity.ok(new TotalResponse(suppliers.count(filter))));
+    }
+
     @GetMapping("/{id}")
     @RequirePermission(Permission.SUPPLIERS_MANAGE)
     @Operation(summary = "Get a supplier")
@@ -79,7 +101,7 @@ class SupplierReadController {
 
     private static Result<Suppliers.Filter> filter(String search, Boolean active) {
         var checks = new Checks();
-        var text = isBlank(search) ? null : checks.text("search", search, 200);
+        var text = isBlank(search) ? null : checks.text("search", search, SearchText.MAX_LENGTH);
         return checks.failed() ? checks.refused() : Result.ok(new Suppliers.Filter(text, active));
     }
 

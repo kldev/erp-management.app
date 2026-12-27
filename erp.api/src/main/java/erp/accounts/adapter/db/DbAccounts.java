@@ -43,6 +43,11 @@ class DbAccounts implements Accounts {
     }
 
     @Override
+    public long count(Filter filter) {
+        return rows.count(AccountListView.matching(filter));
+    }
+
+    @Override
     public boolean anyExists() {
         return rows.exists((_, _, where) -> where.conjunction());
     }

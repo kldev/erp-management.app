@@ -44,6 +44,11 @@ class DbCustomers implements Customers {
     }
 
     @Override
+    public long count(Filter filter) {
+        return rows.count(CustomerListView.matching(filter));
+    }
+
+    @Override
     public void create(Customer customer) {
         var details = customer.details();
         var address = details.address();

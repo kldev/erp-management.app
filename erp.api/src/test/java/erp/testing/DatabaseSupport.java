@@ -35,6 +35,15 @@ public abstract class DatabaseSupport {
 
     public static final UUID EWA = new UUID(0, 1);
 
+    /** The history with the kind of the change and both sides of it as one text. */
+    public static final String HISTORY =
+            """
+            (select *, concat(before, ' -> ', after) as changes,
+                    case when before = '{}' then 'insert' when after = '{}' then 'delete'
+                         else 'update' end as operation
+             from audit.change_log) history
+            """;
+
     private static final String PASSWORD = "test";
     private static final PostgreSQLContainer POSTGRES = start();
     private static final HttpClient HTTP = HttpClient.newHttpClient();
@@ -80,6 +89,13 @@ public abstract class DatabaseSupport {
                 Map.entry("spring.flyway.locations", "classpath:db/migration,classpath:db/probe"));
     }
 
+    /** Changes tables as this person, behind the application's back. */
+    public static JdbcClient adminAs(UUID person) {
+        return JdbcClient.create(
+                new DriverManagerDataSource(
+                        URL + "?options=-c%20erp.actor_id=" + person, "postgres", PASSWORD));
+    }
+
     @DynamicPropertySource
     public static void database(DynamicPropertyRegistry registry) {
         settings().forEach((name, value) -> registry.add(name, () -> value));
@@ -89,6 +105,7 @@ public abstract class DatabaseSupport {
     protected void clean() {
         ADMIN.sql("truncate app.probe_document, app.probe_stock").update();
         // Before the accounts, which are their authors.
+        ADMIN.sql("truncate app.report_runs, app.idle_stock_report").update();
         ADMIN.sql(
                         "truncate app.export_evidence, app.invoice_lines, app.invoices, app.order_lines, app.orders,"
                                 + " app.purchase_order_lines, app.purchase_orders,"

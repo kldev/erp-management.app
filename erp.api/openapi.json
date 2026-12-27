@@ -18,7 +18,8 @@
           "name" : "search",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200
           }
         }, {
           "description" : "Only accounts with this status",
@@ -122,6 +123,62 @@
           }
         },
         "summary" : "Create an account",
+        "tags" : [ "accounts" ]
+      }
+    },
+    "/api/accounts/count" : {
+      "get" : {
+        "description" : "The total that the list leaves out, for the same filters. Counted only when asked for. Requires `accounts.manage`.",
+        "operationId" : "countAccounts",
+        "parameters" : [ {
+          "description" : "Part of the name or e-mail",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200
+          }
+        }, {
+          "description" : "Only accounts with this status",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/AccountStatus"
+          }
+        }, {
+          "description" : "Only accounts with this role",
+          "in" : "query",
+          "name" : "role",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/Role"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TotalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count accounts",
         "tags" : [ "accounts" ]
       }
     },
@@ -411,6 +468,320 @@
         },
         "summary" : "Unblock an account",
         "tags" : [ "accounts" ]
+      }
+    },
+    "/api/audit/changes" : {
+      "get" : {
+        "description" : "A page from the newest one and the information whether there is another one, without the total. Requires `audit.read`.",
+        "operationId" : "listChanges",
+        "parameters" : [ {
+          "description" : "Only records of this kind",
+          "in" : "query",
+          "name" : "record",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only this record, also a deleted one. Needs its kind. An account comes with its roles",
+          "in" : "query",
+          "name" : "recordId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Only changes made by this person",
+          "in" : "query",
+          "name" : "personId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "First day, in Poland",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Last day, in Poland, which also counts",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 10000,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "Changes on a page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChunkChangeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "List changes of records",
+        "tags" : [ "audit" ]
+      }
+    },
+    "/api/audit/changes/count" : {
+      "get" : {
+        "description" : "The total that the list leaves out, for the same filters. Counted only when asked for. Requires `audit.read`.",
+        "operationId" : "countChanges",
+        "parameters" : [ {
+          "description" : "Only records of this kind",
+          "in" : "query",
+          "name" : "record",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only this record, also a deleted one. Needs its kind. An account comes with its roles",
+          "in" : "query",
+          "name" : "recordId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Only changes made by this person",
+          "in" : "query",
+          "name" : "personId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "First day, in Poland",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Last day, in Poland, which also counts",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TotalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count changes of records",
+        "tags" : [ "audit" ]
+      }
+    },
+    "/api/audit/sign-ins" : {
+      "get" : {
+        "description" : "Only successful ones, because the others are not recorded. A page from the newest one and the information whether there is another one, without the total. Requires `audit.read`.",
+        "operationId" : "listSignIns",
+        "parameters" : [ {
+          "description" : "Only sign-ins of this person",
+          "in" : "query",
+          "name" : "personId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "First day, in Poland",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Last day, in Poland, which also counts",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 10000,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "Sign-ins on a page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChunkSignInResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "List sign-ins",
+        "tags" : [ "audit" ]
+      }
+    },
+    "/api/audit/sign-ins/count" : {
+      "get" : {
+        "description" : "The total that the list leaves out, for the same filters. Counted only when asked for. Requires `audit.read`.",
+        "operationId" : "countSignIns",
+        "parameters" : [ {
+          "description" : "Only sign-ins of this person",
+          "in" : "query",
+          "name" : "personId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "First day, in Poland",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Last day, in Poland, which also counts",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TotalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count sign-ins",
+        "tags" : [ "audit" ]
       }
     },
     "/api/auth/me" : {
@@ -763,7 +1134,8 @@
           "name" : "search",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200
           }
         }, {
           "description" : "Only companies or only persons",
@@ -867,6 +1239,62 @@
           }
         },
         "summary" : "Create a customer",
+        "tags" : [ "customers" ]
+      }
+    },
+    "/api/customers/count" : {
+      "get" : {
+        "description" : "The total that the list leaves out, for the same filters. Counted only when asked for. Requires `customers.read`.",
+        "operationId" : "countCustomers",
+        "parameters" : [ {
+          "description" : "Part of the name, e-mail or tax number",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200
+          }
+        }, {
+          "description" : "Only companies or only persons",
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only active or only inactive customers",
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TotalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count customers",
         "tags" : [ "customers" ]
       }
     },
@@ -1350,7 +1778,7 @@
     },
     "/api/dashboard" : {
       "get" : {
-        "description" : "Each number is the number of rows on a list. What the person may not see is null. Requires a session.",
+        "description" : "Each count is the number of rows on a list, and each amount is that of a report. What the person may not see is null. Requires a session.",
         "operationId" : "showDashboard",
         "responses" : {
           "200" : {
@@ -1388,7 +1816,8 @@
           "name" : "search",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200
           }
         }, {
           "description" : "Only invoices in this status",
@@ -1509,6 +1938,79 @@
           }
         },
         "summary" : "Create a draft without an order",
+        "tags" : [ "invoices" ]
+      }
+    },
+    "/api/invoices/count" : {
+      "get" : {
+        "description" : "The total that the list leaves out, for the same filters. Counted only when asked for. Requires `invoices.read`.",
+        "operationId" : "countInvoices",
+        "parameters" : [ {
+          "description" : "Part of the number of the invoice or its order, or of the name of the buyer",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200
+          }
+        }, {
+          "description" : "Only invoices in this status",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only invoices that are overdue, or only the others",
+          "in" : "query",
+          "name" : "overdue",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Only sent or paid invoices with 0% VAT for the EU and without evidence of export, or only the others",
+          "in" : "query",
+          "name" : "evidenceMissing",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Only invoices of this customer",
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TotalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count invoices",
         "tags" : [ "invoices" ]
       }
     },
@@ -2039,7 +2541,8 @@
           "name" : "search",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200
           }
         }, {
           "description" : "Only orders in this status",
@@ -2162,6 +2665,71 @@
           }
         },
         "summary" : "Create an order",
+        "tags" : [ "orders" ]
+      }
+    },
+    "/api/orders/count" : {
+      "get" : {
+        "description" : "The total that the list leaves out, for the same filters. Counted only when asked for. Requires `orders.read`.",
+        "operationId" : "countOrders",
+        "parameters" : [ {
+          "description" : "Part of the number or of the name of the customer",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200
+          }
+        }, {
+          "description" : "Only orders in this status",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only orders of this customer",
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "True for orders with an active invoice. False for those that still need one, so without the cancelled ones",
+          "in" : "query",
+          "name" : "invoiced",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TotalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count orders",
         "tags" : [ "orders" ]
       }
     },
@@ -2405,7 +2973,8 @@
           "name" : "search",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200
           }
         }, {
           "description" : "Only products of this category",
@@ -2518,6 +3087,71 @@
           }
         },
         "summary" : "Create a product",
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/products/count" : {
+      "get" : {
+        "description" : "The total that the list leaves out, for the same filters. Counted only when asked for. Requires `catalog.read`.",
+        "operationId" : "countProducts",
+        "parameters" : [ {
+          "description" : "Part of the SKU or name",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200
+          }
+        }, {
+          "description" : "Only products of this category",
+          "in" : "query",
+          "name" : "categoryId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Only active or only inactive products",
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Only products with low stock, or only the others",
+          "in" : "query",
+          "name" : "lowStock",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TotalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count products",
         "tags" : [ "catalog" ]
       }
     },
@@ -2719,7 +3353,8 @@
           "name" : "search",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200
           }
         }, {
           "description" : "Only purchases in this status",
@@ -2834,6 +3469,63 @@
           }
         },
         "summary" : "Create a draft of a purchase",
+        "tags" : [ "purchases" ]
+      }
+    },
+    "/api/purchases/count" : {
+      "get" : {
+        "description" : "The total that the list leaves out, for the same filters. Counted only when asked for. Requires `purchases.read`.",
+        "operationId" : "countPurchases",
+        "parameters" : [ {
+          "description" : "Part of the number or of the name of the supplier",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200
+          }
+        }, {
+          "description" : "Only purchases in this status",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only purchases from this supplier",
+          "in" : "query",
+          "name" : "supplierId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TotalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count purchases",
         "tags" : [ "purchases" ]
       }
     },
@@ -3205,6 +3897,190 @@
         "tags" : [ "purchases" ]
       }
     },
+    "/api/reports/idle-stock" : {
+      "get" : {
+        "description" : "The last built report, which does not change until somebody builds it again. Products in stock without a sale for at least the given days, also inactive ones. A sale is an order that is not cancelled. The value is an estimate at the current cost from the catalog. Requires `reports.read`.",
+        "operationId" : "showIdleStock",
+        "parameters" : [ {
+          "description" : "Days without a sale: 90, 180 or 365",
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 90
+          }
+        }, {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 10000,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "Products on a page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdleStockResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Show the goods that nobody buys",
+        "tags" : [ "reports" ]
+      }
+    },
+    "/api/reports/idle-stock/build" : {
+      "post" : {
+        "description" : "Counts everything again and replaces the last report, for everybody. Refused while somebody else is building it, and stopped after a minute. Requires `reports.read`.",
+        "operationId" : "buildIdleStock",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportBuiltResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Build the report of idle stock",
+        "tags" : [ "reports" ]
+      }
+    },
+    "/api/reports/orders-by-person" : {
+      "get" : {
+        "description" : "Eight weeks from Monday to Sunday in Poland. An order counts for the person who added it, in the week when it was added. Cancelled orders do not count. An order in EUR counts at its own exchange rate. Requires `reports.read`.",
+        "operationId" : "showOrdersByPerson",
+        "parameters" : [ {
+          "description" : "Any day of the last week, from 2000 to 2099. Today when it is missing",
+          "in" : "query",
+          "name" : "week",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrdersByPersonResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Show how many orders each person added week by week",
+        "tags" : [ "reports" ]
+      }
+    },
+    "/api/reports/purchases" : {
+      "get" : {
+        "description" : "Received purchases by the day of the receipt in Poland, net and in PLN. These are not payments. The period has at most 366 days. A purchase in EUR counts at its own exchange rate. Requires `reports.read`.",
+        "operationId" : "showPurchases",
+        "parameters" : [ {
+          "description" : "First day of the period",
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Last day of the period, which also counts",
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Show the purchases of a period",
+        "tags" : [ "reports" ]
+      }
+    },
     "/api/reports/receivables" : {
       "get" : {
         "description" : "Gross amounts of sent invoices in PLN. An invoice in EUR counts at its own exchange rate. Requires `reports.read`.",
@@ -3281,6 +4157,46 @@
           }
         },
         "summary" : "Show the sales of a period",
+        "tags" : [ "reports" ]
+      }
+    },
+    "/api/reports/sales-growth" : {
+      "get" : {
+        "description" : "Net sales of the months of a year, in PLN, each compared with the month before. January is compared with December. Requires `reports.read`.",
+        "operationId" : "showSalesGrowth",
+        "parameters" : [ {
+          "description" : "Year from 2000 to 2099. The current one when it is missing",
+          "in" : "query",
+          "name" : "year",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalesGrowthResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Show how the sales changed from month to month",
         "tags" : [ "reports" ]
       }
     },
@@ -3428,6 +4344,46 @@
         "tags" : [ "inventory" ]
       }
     },
+    "/api/stock/{productId}/movements/count" : {
+      "get" : {
+        "description" : "The total that the list leaves out, for the same filters. Counted only when asked for. Requires `catalog.read`.",
+        "operationId" : "countStockMovements",
+        "parameters" : [ {
+          "description" : "Product whose stock was changed",
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TotalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count movements of a product",
+        "tags" : [ "inventory" ]
+      }
+    },
     "/api/suppliers" : {
       "get" : {
         "description" : "A page sorted by name and the information whether there is another one, without the total. Requires `suppliers.manage`.",
@@ -3438,7 +4394,8 @@
           "name" : "search",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 200
           }
         }, {
           "description" : "Only active or only inactive suppliers",
@@ -3534,6 +4491,54 @@
           }
         },
         "summary" : "Create a supplier",
+        "tags" : [ "suppliers" ]
+      }
+    },
+    "/api/suppliers/count" : {
+      "get" : {
+        "description" : "The total that the list leaves out, for the same filters. Counted only when asked for. Requires `suppliers.manage`.",
+        "operationId" : "countSuppliers",
+        "parameters" : [ {
+          "description" : "Part of the name, e-mail or tax number",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200
+          }
+        }, {
+          "description" : "Only active or only inactive suppliers",
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TotalResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count suppliers",
         "tags" : [ "suppliers" ]
       }
     },
@@ -4035,6 +5040,25 @@
         },
         "required" : [ "address", "kind", "name", "taxNumber" ]
       },
+      "CategoryPurchasesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the category"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name of the category in which the products are now"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total"
+          }
+        },
+        "required" : [ "id", "name", "net" ]
+      },
       "CategoryResponse" : {
         "type" : "object",
         "properties" : {
@@ -4108,6 +5132,10 @@
           }
         },
         "required" : [ "email", "name", "version" ]
+      },
+      "ChangeAction" : {
+        "type" : "string",
+        "enum" : [ "created", "changed", "deleted" ]
       },
       "ChangeCustomerAddressRequest" : {
         "type" : "object",
@@ -4365,6 +5393,53 @@
         },
         "required" : [ "currency", "lines", "supplierId", "version" ]
       },
+      "ChangeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "$ref" : "#/components/schemas/ChangeAction",
+            "description" : "What happened to the record"
+          },
+          "changedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it happened. The same for all entries of one operation"
+          },
+          "changes" : {
+            "type" : "array",
+            "description" : "Only the fields that changed, or all of them for a created and a deleted record",
+            "items" : {
+              "$ref" : "#/components/schemas/ChangedFieldResponse"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "description" : "Identifier of the entry"
+          },
+          "personName" : {
+            "type" : "string",
+            "description" : "Current name of the person who did it"
+          },
+          "record" : {
+            "$ref" : "#/components/schemas/RecordType",
+            "description" : "Kind of the record"
+          },
+          "recordExists" : {
+            "type" : "boolean",
+            "description" : "False for a deleted record"
+          },
+          "recordId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the record. For a role the one of its account"
+          },
+          "recordName" : {
+            "type" : [ "string", "null" ],
+            "description" : "Current name or number. Null for a deleted record and for a draft of an invoice without a number"
+          }
+        },
+        "required" : [ "action", "changedAt", "changes", "id", "personName", "record", "recordExists", "recordId", "recordName" ]
+      },
       "ChangeSupplierAddressRequest" : {
         "type" : "object",
         "properties" : {
@@ -4432,6 +5507,32 @@
         },
         "required" : [ "phone", "version" ]
       },
+      "ChangedFieldResponse" : {
+        "type" : "object",
+        "properties" : {
+          "after" : {
+            "type" : [ "string", "null" ],
+            "description" : "New value as a text. Null when it is empty or the record is deleted"
+          },
+          "afterName" : {
+            "type" : [ "string", "null" ],
+            "description" : "Current name of the record that the new value points at"
+          },
+          "before" : {
+            "type" : [ "string", "null" ],
+            "description" : "Old value as a text. Null when it was empty or the record is new"
+          },
+          "beforeName" : {
+            "type" : [ "string", "null" ],
+            "description" : "Current name of the record that the old value points at"
+          },
+          "field" : {
+            "type" : "string",
+            "description" : "Name of the field in the history"
+          }
+        },
+        "required" : [ "after", "afterName", "before", "beforeName", "field" ]
+      },
       "ChunkAccountResponse" : {
         "type" : "object",
         "properties" : {
@@ -4444,6 +5545,23 @@
             "description" : "Objects on this page",
             "items" : {
               "$ref" : "#/components/schemas/AccountResponse"
+            }
+          }
+        },
+        "required" : [ "hasMore", "items" ]
+      },
+      "ChunkChangeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean",
+            "description" : "There is a next page"
+          },
+          "items" : {
+            "type" : "array",
+            "description" : "Objects on this page",
+            "items" : {
+              "$ref" : "#/components/schemas/ChangeResponse"
             }
           }
         },
@@ -4529,6 +5647,23 @@
             "description" : "Objects on this page",
             "items" : {
               "$ref" : "#/components/schemas/PurchaseSummaryResponse"
+            }
+          }
+        },
+        "required" : [ "hasMore", "items" ]
+      },
+      "ChunkSignInResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean",
+            "description" : "There is a next page"
+          },
+          "items" : {
+            "type" : "array",
+            "description" : "Objects on this page",
+            "items" : {
+              "$ref" : "#/components/schemas/SignInResponse"
             }
           }
         },
@@ -5044,6 +6179,14 @@
             "format" : "int64",
             "description" : "Approved purchases. Null without `purchases.receive`."
           },
+          "receivables" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MoneyBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Gross total of all unpaid invoices in PLN. Null without `reports.read`."
+          },
           "salesThisMonth" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/MoneyBody"
@@ -5051,9 +6194,17 @@
               "type" : "null"
             } ],
             "description" : "Net sales of the current month in PLN. Null without `reports.read`."
+          },
+          "stockValue" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MoneyBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Value of the goods in stock in PLN, as in its report. Null without `reports.read`."
           }
         },
-        "required" : [ "invoiceDrafts", "invoicesWithoutEvidence", "ordersToInvoice", "ordersToShip", "overdueInvoices", "productsLowOnStock", "purchasesToApprove", "purchasesToReceive", "salesThisMonth" ]
+        "required" : [ "invoiceDrafts", "invoicesWithoutEvidence", "ordersToInvoice", "ordersToShip", "overdueInvoices", "productsLowOnStock", "purchasesToApprove", "purchasesToReceive", "receivables", "salesThisMonth", "stockValue" ]
       },
       "DocumentType" : {
         "type" : "string",
@@ -5116,6 +6267,100 @@
           }
         },
         "required" : [ "addedAt", "addedByName", "documentDate", "documentNumber", "id", "kind" ]
+      },
+      "IdleProductResponse" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean",
+            "description" : "Could be sold then"
+          },
+          "category" : {
+            "type" : "string",
+            "description" : "Name of the category"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the product"
+          },
+          "idleDays" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Days since the last sale, or since the goods came to an empty shelf when it was later"
+          },
+          "lastSoldOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "Day of the last sale in Poland. Null when it has never been sold"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name"
+          },
+          "pieces" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Pieces in stock"
+          },
+          "sku" : {
+            "type" : "string",
+            "description" : "SKU"
+          },
+          "value" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Value in PLN"
+          }
+        },
+        "required" : [ "active", "category", "id", "idleDays", "lastSoldOn", "name", "pieces", "sku", "value" ]
+      },
+      "IdleStockResponse" : {
+        "type" : "object",
+        "properties" : {
+          "build" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ReportBuildResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "When and by whom it was built. Null before the first time"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Days without a sale, at least"
+          },
+          "hasMore" : {
+            "type" : "boolean",
+            "description" : "There is a next page"
+          },
+          "items" : {
+            "type" : "array",
+            "description" : "Products on this page, from the most valuable stock",
+            "items" : {
+              "$ref" : "#/components/schemas/IdleProductResponse"
+            }
+          },
+          "pieces" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Pieces in stock"
+          },
+          "products" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Number of these products"
+          },
+          "sharePercent" : {
+            "type" : "string",
+            "description" : "Percent of the value of the whole stock, with one decimal place"
+          },
+          "value" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Value in PLN of all these goods, not only of this page"
+          }
+        },
+        "required" : [ "build", "days", "hasMore", "items", "pieces", "products", "sharePercent", "value" ]
       },
       "InvoiceLineRequest" : {
         "type" : "object",
@@ -5512,6 +6757,52 @@
         },
         "required" : [ "amount", "currency" ]
       },
+      "MonthGrowthResponse" : {
+        "type" : "object",
+        "properties" : {
+          "change" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MoneyBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Difference from the month before. Null for the first month with sales"
+          },
+          "changePercent" : {
+            "type" : [ "string", "null" ],
+            "description" : "The same difference in percent with one decimal place. Null also when nothing was sold in the month before"
+          },
+          "finished" : {
+            "type" : "boolean",
+            "description" : "False for the current month, which may still grow"
+          },
+          "month" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "First day of the month"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total in PLN"
+          }
+        },
+        "required" : [ "change", "changePercent", "finished", "month", "net" ]
+      },
+      "MonthPurchasesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "month" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "First day of the month"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total of the days that belong to the period"
+          }
+        },
+        "required" : [ "month", "net" ]
+      },
       "MonthSalesResponse" : {
         "type" : "object",
         "properties" : {
@@ -5769,6 +7060,30 @@
         },
         "required" : [ "createdAt", "customerId", "customerName", "id", "netTotal", "number", "status" ]
       },
+      "OrdersByPersonResponse" : {
+        "type" : "object",
+        "properties" : {
+          "people" : {
+            "type" : "array",
+            "description" : "Everybody who added an order in these weeks, from the largest number of orders",
+            "items" : {
+              "$ref" : "#/components/schemas/PersonOrdersResponse"
+            }
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/TotalOrdersResponse",
+            "description" : "All people together"
+          },
+          "weeks" : {
+            "type" : "array",
+            "description" : "Eight weeks, from the oldest one",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportWeekResponse"
+            }
+          }
+        },
+        "required" : [ "people", "total", "weeks" ]
+      },
       "OverdueInvoicesResponse" : {
         "type" : "object",
         "properties" : {
@@ -5786,7 +7101,38 @@
       },
       "Permission" : {
         "type" : "string",
-        "enum" : [ "accounts.manage", "catalog.read", "catalog.manage", "stock.adjust", "customers.read", "customers.manage", "orders.read", "orders.manage", "invoices.read", "invoices.manage", "suppliers.manage", "purchases.read", "purchases.manage", "purchases.approve", "purchases.receive", "reports.read" ]
+        "enum" : [ "accounts.manage", "audit.read", "catalog.read", "catalog.manage", "stock.adjust", "customers.read", "customers.manage", "orders.read", "orders.manage", "invoices.read", "invoices.manage", "suppliers.manage", "purchases.read", "purchases.manage", "purchases.approve", "purchases.receive", "reports.read" ]
+      },
+      "PersonOrdersResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the account"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Current name of the person"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Their net total in PLN"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Number of orders in all the weeks"
+          },
+          "weeks" : {
+            "type" : "array",
+            "description" : "In the order of the weeks of the report",
+            "items" : {
+              "$ref" : "#/components/schemas/WeekOrdersResponse"
+            }
+          }
+        },
+        "required" : [ "id", "name", "net", "orders", "weeks" ]
       },
       "PreviewInvoiceLineResponse" : {
         "type" : "object",
@@ -6023,6 +7369,34 @@
         },
         "required" : [ "status" ]
       },
+      "ProductPurchasesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the product"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Current name"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total"
+          },
+          "pieces" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Pieces received"
+          },
+          "sku" : {
+            "type" : "string",
+            "description" : "Current SKU"
+          }
+        },
+        "required" : [ "id", "name", "net", "pieces", "sku" ]
+      },
       "ProductResponse" : {
         "type" : "object",
         "properties" : {
@@ -6212,6 +7586,76 @@
       "PurchaseOrderStatus" : {
         "type" : "string",
         "enum" : [ "draft", "submitted", "approved", "received", "cancelled" ]
+      },
+      "PurchaseReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "categories" : {
+            "type" : "array",
+            "description" : "At most ten categories, from the largest one",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryPurchasesResponse"
+            }
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "First day of the period"
+          },
+          "months" : {
+            "type" : "array",
+            "description" : "Every month of the period, also without any purchases",
+            "items" : {
+              "$ref" : "#/components/schemas/MonthPurchasesResponse"
+            }
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total in PLN"
+          },
+          "otherCategories" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total of the categories that are not listed"
+          },
+          "otherProducts" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total of the products that are not listed"
+          },
+          "otherSuppliers" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total of the suppliers who are not listed"
+          },
+          "products" : {
+            "type" : "array",
+            "description" : "At most ten products, from the largest one",
+            "items" : {
+              "$ref" : "#/components/schemas/ProductPurchasesResponse"
+            }
+          },
+          "purchases" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Number of received purchases"
+          },
+          "supplierCount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Number of their suppliers"
+          },
+          "suppliers" : {
+            "type" : "array",
+            "description" : "At most ten suppliers, from the largest one",
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierPurchasesResponse"
+            }
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Last day of the period"
+          }
+        },
+        "required" : [ "categories", "from", "months", "net", "otherCategories", "otherProducts", "otherSuppliers", "products", "purchases", "supplierCount", "suppliers", "to" ]
       },
       "PurchaseResponse" : {
         "type" : "object",
@@ -6422,9 +7866,13 @@
         },
         "required" : [ "amounts", "customers", "day" ]
       },
+      "RecordType" : {
+        "type" : "string",
+        "enum" : [ "account", "account_role", "category", "product", "customer", "supplier", "order", "invoice", "export_evidence", "purchase" ]
+      },
       "RefusalCode" : {
         "type" : "string",
-        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.evidence_not_needed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "invoice.vat_number_not_checked", "order.customer_inactive", "order.duplicate_product", "order.has_active_invoice", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "purchase_order.already_received", "purchase_order.author_cannot_approve", "purchase_order.duplicate_product", "purchase_order.key_already_used", "purchase_order.no_lines", "purchase_order.not_approved", "purchase_order.not_draft", "purchase_order.not_submitted", "purchase_order.product_inactive", "purchase_order.supplier_inactive", "stock.not_enough", "stock.reason_required", "supplier.tax_number_taken", "tax.country_not_supported", "tax.exchange_rate_missing", "tax.unknown_category", "tax.vat_number_invalid", "tax.vat_number_not_needed" ]
+        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.too_many_attempts", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.evidence_not_needed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "invoice.vat_number_not_checked", "order.customer_inactive", "order.duplicate_product", "order.has_active_invoice", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "purchase_order.already_received", "purchase_order.author_cannot_approve", "purchase_order.duplicate_product", "purchase_order.key_already_used", "purchase_order.no_lines", "purchase_order.not_approved", "purchase_order.not_draft", "purchase_order.not_submitted", "purchase_order.product_inactive", "purchase_order.supplier_inactive", "report.busy", "report.too_long", "stock.not_enough", "stock.reason_required", "supplier.tax_number_taken", "tax.country_not_supported", "tax.exchange_rate_missing", "tax.unknown_category", "tax.vat_number_invalid", "tax.vat_number_not_needed" ]
       },
       "RenameCategoryRequest" : {
         "type" : "object",
@@ -6442,9 +7890,87 @@
         },
         "required" : [ "name", "version" ]
       },
+      "ReportBuildResponse" : {
+        "type" : "object",
+        "properties" : {
+          "asOf" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The day in Poland that the report is about"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it was built"
+          },
+          "by" : {
+            "type" : "string",
+            "description" : "Name of the person who built it"
+          },
+          "tookMs" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How long it took, in milliseconds"
+          }
+        },
+        "required" : [ "asOf", "at", "by", "tookMs" ]
+      },
+      "ReportBuiltResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Number of this build"
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "ReportWeekResponse" : {
+        "type" : "object",
+        "properties" : {
+          "finished" : {
+            "type" : "boolean",
+            "description" : "False for the current week, which may still grow"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Monday of the week"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Sunday of the week"
+          }
+        },
+        "required" : [ "finished", "from", "to" ]
+      },
       "Role" : {
         "type" : "string",
         "enum" : [ "administrator", "sales", "warehouse", "purchasing", "finance", "hr" ]
+      },
+      "SalesGrowthResponse" : {
+        "type" : "object",
+        "properties" : {
+          "months" : {
+            "type" : "array",
+            "description" : "Months from January, without the ones before the first sale of the company and after the current month",
+            "items" : {
+              "$ref" : "#/components/schemas/MonthGrowthResponse"
+            }
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total of the year in PLN"
+          },
+          "year" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Year of the report"
+          }
+        },
+        "required" : [ "months", "net", "year" ]
       },
       "SalesReportResponse" : {
         "type" : "object",
@@ -6532,6 +8058,10 @@
         },
         "required" : [ "grossTotal", "number", "version" ]
       },
+      "SessionState" : {
+        "type" : "string",
+        "enum" : [ "active", "ended", "expired" ]
+      },
       "SignInRequest" : {
         "type" : "object",
         "properties" : {
@@ -6545,6 +8075,40 @@
           }
         },
         "required" : [ "email", "password" ]
+      },
+      "SignInResponse" : {
+        "type" : "object",
+        "properties" : {
+          "endedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "When somebody ended the session. Null when nobody did"
+          },
+          "lastUsedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the session was last used"
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the person"
+          },
+          "personName" : {
+            "type" : "string",
+            "description" : "Current name of the person"
+          },
+          "signedInAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the session began"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/SessionState",
+            "description" : "Whether the session still works"
+          }
+        },
+        "required" : [ "endedAt", "lastUsedAt", "personId", "personName", "signedInAt", "state" ]
       },
       "StockAdjustedResponse" : {
         "type" : "object",
@@ -6630,6 +8194,25 @@
         },
         "required" : [ "categories", "pieces", "products", "value" ]
       },
+      "SupplierPurchasesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the supplier"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Current name of the supplier"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total"
+          }
+        },
+        "required" : [ "id", "name", "net" ]
+      },
       "SupplierResponse" : {
         "type" : "object",
         "properties" : {
@@ -6704,6 +8287,39 @@
         },
         "required" : [ "temporaryPassword", "version" ]
       },
+      "TotalOrdersResponse" : {
+        "type" : "object",
+        "properties" : {
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Their net total in PLN"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Number of orders in all the weeks"
+          },
+          "weeks" : {
+            "type" : "array",
+            "description" : "In the order of the weeks of the report",
+            "items" : {
+              "$ref" : "#/components/schemas/WeekOrdersResponse"
+            }
+          }
+        },
+        "required" : [ "net", "orders", "weeks" ]
+      },
+      "TotalResponse" : {
+        "type" : "object",
+        "properties" : {
+          "total" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Objects on all pages"
+          }
+        },
+        "required" : [ "total" ]
+      },
       "VatCategory" : {
         "type" : "string",
         "enum" : [ "standard", "reduced", "super_reduced", "zero" ]
@@ -6776,6 +8392,22 @@
           }
         },
         "required" : [ "version" ]
+      },
+      "WeekOrdersResponse" : {
+        "type" : "object",
+        "properties" : {
+          "change" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "How many more than in the week before. Below zero when there were fewer"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Number of orders"
+          }
+        },
+        "required" : [ "change", "orders" ]
       }
     }
   }

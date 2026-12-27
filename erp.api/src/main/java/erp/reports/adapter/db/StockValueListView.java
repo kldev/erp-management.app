@@ -13,6 +13,9 @@ interface StockValueListView extends Repository<StockValueListRow, UUID> {
 
     record CategorySum(UUID id, String name, long products, long pieces, BigDecimal value) {}
 
+    @Query("select coalesce(sum(row.value), 0) from StockValueListRow row")
+    BigDecimal sum();
+
     @Query(
             """
             select row.categoryId, row.categoryName, count(row), sum(row.quantity), sum(row.value)

@@ -5,6 +5,7 @@ import erp.shared.application.RefusedException;
 import erp.shared.domain.FieldError;
 import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Refusal;
+import erp.shared.domain.RefusalKind;
 import erp.shared.domain.Result;
 import java.util.List;
 import java.util.function.Function;
@@ -36,6 +37,8 @@ public class Problems extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(Problems.class);
 
+    private static final String WAIT_SECONDS = "60";
+
     /** The limit is left out where there is none, instead of a null in every error. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private record ErrorBody(String field, String code, Integer limit) {
@@ -54,13 +57,18 @@ public class Problems extends ResponseEntityExceptionHandler {
                     case FORBIDDEN -> HttpStatus.FORBIDDEN;
                     case NOT_FOUND -> HttpStatus.NOT_FOUND;
                     case CONFLICT -> HttpStatus.CONFLICT;
+                    case TOO_MANY_REQUESTS -> HttpStatus.TOO_MANY_REQUESTS;
                 };
         var problem = ProblemDetail.forStatus(status);
         problem.setProperty("code", refusal.code());
         if (!refusal.errors().isEmpty()) {
             problem.setProperty("errors", refusal.errors().stream().map(ErrorBody::of).toList());
         }
-        return ResponseEntity.of(problem).build();
+        return refusal.kind() == RefusalKind.TOO_MANY_REQUESTS
+                ? ResponseEntity.status(status)
+                        .header(HttpHeaders.RETRY_AFTER, WAIT_SECONDS)
+                        .body(problem)
+                : ResponseEntity.of(problem).build();
     }
 
     /**

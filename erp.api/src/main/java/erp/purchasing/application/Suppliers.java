@@ -18,6 +18,9 @@ public interface Suppliers {
 
     Chunk<Supplier> list(Filter filter, int page, int size);
 
+    /** Everything that the pages of the list have together. */
+    long count(Filter filter);
+
     void create(Supplier supplier);
 
     long saveIdentity(Supplier supplier, long expectedVersion);

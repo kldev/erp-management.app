@@ -19,6 +19,9 @@ public interface Customers {
 
     Chunk<Customer> list(Filter filter, int page, int size);
 
+    /** Everything that the pages of the list have together. */
+    long count(Filter filter);
+
     void create(Customer customer);
 
     long saveDetails(Customer customer, long expectedVersion);

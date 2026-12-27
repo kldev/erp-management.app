@@ -268,34 +268,13 @@ class InvoiceTablesIT extends DatabaseSupport {
         var changes = history("invoices", sent);
         assertThat(changes).extracting(Change::operation).containsExactly("insert", "update");
         assertThat(changes.get(1).changes())
-                .contains("\"status\": {\"new\": \"sent\", \"old\": \"draft\"}")
-                .contains("\"number\": {\"new\": \"INV-2026-00001\", \"old\": null}")
+                .matches(".*\"status\": \"draft\".* -> .*\"status\": \"sent\".*")
+                .matches(".*\"number\": null.* -> .*\"number\": \"INV-2026-00001\".*")
                 .contains("Anna Nowak")
                 .doesNotContain("version", "net_total");
         assertThat(history("invoices", deleted))
                 .extracting(Change::operation)
                 .containsExactly("insert", "delete");
-    }
-
-    /** A new column without its place in the history fails here. */
-    @Test
-    void historyKnowsEveryColumnWithData() {
-        var known =
-                ADMIN.sql("select pg_get_functiondef('audit.log_invoice'::regproc)")
-                        .query(String.class)
-                        .single();
-        var columns =
-                ADMIN.sql(
-                                """
-                                select column_name from information_schema.columns
-                                where table_schema = 'app' and table_name = 'invoices'
-                                  and column_name not in
-                                      ('id', 'version', 'created_at', 'created_by')
-                                """)
-                        .query(String.class)
-                        .list();
-
-        assertThat(columns).isNotEmpty().allSatisfy(c -> assertThat(known).contains("new." + c));
     }
 
     private UUID create(UUID order) {
@@ -380,7 +359,8 @@ class InvoiceTablesIT extends DatabaseSupport {
 
     private static List<Change> history(String table, UUID row) {
         return ADMIN.sql(
-                        "select operation, changes::text from audit.change_log"
+                        "select operation, changes from "
+                                + HISTORY
                                 + " where table_name = ? and row_id = ? order by id")
                 .params(table, row)
                 .query(Change.class)

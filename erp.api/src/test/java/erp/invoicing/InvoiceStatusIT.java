@@ -110,7 +110,7 @@ class InvoiceStatusIT extends InvoicesSupport {
 
         assertThat(rows("select last_number from app.document_numbers where kind = 'INV'"))
                 .containsExactly("2");
-        assertThat(rows("select operation from audit.change_log where table_name = 'invoices'"))
+        assertThat(rows("select operation from " + HISTORY + " where table_name = 'invoices'"))
                 .containsExactly("insert", "update", "update", "insert", "update", "update");
         assertThat(shown(path).get("paidAt").isNull()).isFalse();
         assertThat(shown(other).get("cancelledAt").isNull()).isFalse();

@@ -129,6 +129,11 @@ class DbInvoices implements Invoices {
     }
 
     @Override
+    public long count(Filter filter) {
+        return rows.count(InvoiceListView.matching(filter));
+    }
+
+    @Override
     public List<DraftAbroad> draftsAbroad() {
         return rows.findDraftsAbroad().stream()
                 .map(row -> new DraftAbroad(new CountryCode(row.deliveryCountry), toBuyer(row)))

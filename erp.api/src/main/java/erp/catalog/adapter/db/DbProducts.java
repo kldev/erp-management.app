@@ -49,6 +49,11 @@ class DbProducts implements Products {
     }
 
     @Override
+    public long count(Filter filter) {
+        return rows.count(ProductListView.matching(filter));
+    }
+
+    @Override
     public void create(Product product) {
         var details = product.details();
         db.sql("call app.product_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")

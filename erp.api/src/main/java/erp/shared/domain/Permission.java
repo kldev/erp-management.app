@@ -3,6 +3,7 @@ package erp.shared.domain;
 /** What an endpoint can require. Which role gives it is decided by the accounts module. */
 public enum Permission {
     ACCOUNTS_MANAGE("accounts.manage"),
+    AUDIT_READ("audit.read"),
     CATALOG_READ("catalog.read"),
     CATALOG_MANAGE("catalog.manage"),
     STOCK_ADJUST("stock.adjust"),

@@ -44,6 +44,11 @@ class DbSuppliers implements Suppliers {
     }
 
     @Override
+    public long count(Filter filter) {
+        return rows.count(SupplierListView.matching(filter));
+    }
+
+    @Override
     public void create(Supplier supplier) {
         var details = supplier.details();
         var identity = details.identity();

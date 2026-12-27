@@ -31,6 +31,9 @@ public interface Products {
 
     Chunk<Shown> list(Filter filter, int page, int size);
 
+    /** Everything that the pages of the list have together. */
+    long count(Filter filter);
+
     void create(Product product);
 
     long saveDetails(Product product, long expectedVersion);

@@ -9,6 +9,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -21,6 +22,16 @@ public abstract class ApiSupport extends DatabaseSupport {
 
     private static final String PASSWORD_HASH = new BCryptPasswordEncoder(4).encode(PASSWORD);
     private static final HttpClient HTTP = HttpClient.newHttpClient();
+
+    private static final AtomicInteger ADDRESSES = new AtomicInteger();
+
+    /** Every test has its own, because failed sign-ins from one address are counted together. */
+    private final String address = ownAddress();
+
+    protected static String ownAddress() {
+        var number = ADDRESSES.incrementAndGet();
+        return "198.18.%d.%d".formatted(number / 256, number % 256);
+    }
 
     public static UUID addAccount(String email, String... roles) {
         var id = UUID.randomUUID();
@@ -62,11 +73,19 @@ public abstract class ApiSupport extends DatabaseSupport {
 
     protected HttpResponse<String> trySignIn(String email, String password)
             throws IOException, InterruptedException {
-        return call(
-                null,
-                "POST",
-                "/api/auth/sign-in",
-                "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password));
+        return trySignIn(address, email, password);
+    }
+
+    /** From this address, as the front end would say. */
+    protected HttpResponse<String> trySignIn(String address, String email, String password)
+            throws IOException, InterruptedException {
+        return send(
+                request(
+                                "POST",
+                                "/api/auth/sign-in",
+                                "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password))
+                        .header("Sec-Fetch-Site", "same-origin")
+                        .header("X-Forwarded-For", address));
     }
 
     public static String keyFrom(HttpResponse<String> response) {

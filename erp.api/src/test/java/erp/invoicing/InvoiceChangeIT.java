@@ -35,7 +35,7 @@ class InvoiceChangeIT extends InvoicesSupport {
 
         // The same again changes nothing, also with the old version.
         assertVersion(change(path, 1, changed), 2);
-        assertThat(rows("select operation from audit.change_log where table_name = 'invoices'"))
+        assertThat(rows("select operation from " + HISTORY + " where table_name = 'invoices'"))
                 .containsExactly("insert", "update");
     }
 

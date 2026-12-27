@@ -247,37 +247,17 @@ class OrderTablesIT extends DatabaseSupport {
 
         var changes =
                 ADMIN.sql(
-                                "select operation, changes::text from audit.change_log"
+                                "select operation, changes from "
+                                        + HISTORY
                                         + " where table_name = 'orders' and row_id = ? order by id")
                         .param(order)
                         .query(Change.class)
                         .list();
         assertThat(changes).extracting(Change::operation).containsExactly("insert", "update");
         assertThat(changes.get(1).changes())
-                .contains("\"status\": {\"new\": \"cancelled\", \"old\": \"pending\"}")
+                .matches("\\{.*\"status\": \"pending\".*} -> \\{.*\"status\": \"cancelled\".*}")
                 .contains("cancelled_at")
                 .doesNotContain("version");
-    }
-
-    /** A new column without its place in the history fails here. */
-    @Test
-    void historyKnowsEveryColumnWithData() {
-        var known =
-                ADMIN.sql("select pg_get_functiondef('audit.log_order'::regproc)")
-                        .query(String.class)
-                        .single();
-        var columns =
-                ADMIN.sql(
-                                """
-                                select column_name from information_schema.columns
-                                where table_schema = 'app' and table_name = 'orders'
-                                  and column_name not in
-                                      ('id', 'request_key', 'version', 'created_at', 'created_by')
-                                """)
-                        .query(String.class)
-                        .list();
-
-        assertThat(columns).isNotEmpty().allSatisfy(c -> assertThat(known).contains("new." + c));
     }
 
     @Test

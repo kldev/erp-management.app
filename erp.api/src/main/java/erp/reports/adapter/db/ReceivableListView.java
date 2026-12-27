@@ -14,6 +14,9 @@ interface ReceivableListView extends Repository<ReceivableListRow, UUID> {
 
     record DueSum(UUID customerId, String customerName, LocalDate dueDate, BigDecimal gross) {}
 
+    @Query("select coalesce(sum(row.gross), 0) from ReceivableListRow row")
+    BigDecimal sum();
+
     @Query(
             """
             select row.customerId, row.customerName, row.dueDate, sum(row.gross)

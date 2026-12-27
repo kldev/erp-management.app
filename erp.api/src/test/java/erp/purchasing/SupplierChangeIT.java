@@ -18,11 +18,11 @@ class SupplierChangeIT extends SuppliersSupport {
             quoteCharacter = '`',
             textBlock =
                     """
-                    email   | "nowy@example.com" | {"email": {"new": "nowy@example.com", "old": "biuro@example.com"}}
-                    email   | ""                 | {"email": {"new": "", "old": "biuro@example.com"}}
-                    phone   | "12 345"           | {"phone": {"new": "12 345", "old": "+48 123 456 789"}}
-                    phone   | null               | {"phone": {"new": "", "old": "+48 123 456 789"}}
-                    address | {"street":"Jasna 5","postalCode":"80-001","city":"Gdańsk","country":"PL"} | {"city": {"new": "Gdańsk", "old": "Katowice"}, "postal_code": {"new": "80-001", "old": "40-001"}}
+                    email   | "nowy@example.com" | {"email": "biuro@example.com"} -> {"email": "nowy@example.com"}
+                    email   | ""                 | {"email": "biuro@example.com"} -> {"email": ""}
+                    phone   | "12 345"           | {"phone": "+48 123 456 789"} -> {"phone": "12 345"}
+                    phone   | null               | {"phone": "+48 123 456 789"} -> {"phone": ""}
+                    address | {"street":"Jasna 5","postalCode":"80-001","city":"Gdańsk","country":"PL"} | {"city": "Katowice", "postal_code": "40-001"} -> {"city": "Gdańsk", "postal_code": "80-001"}
                     """)
     void changesOnePart(String part, String value, String change) throws Exception {
         var supplier = created(light());
@@ -66,13 +66,11 @@ class SupplierChangeIT extends SuppliersSupport {
         assertThat(lastChange(supplier))
                 .isEqualTo(
                         """
-                        {"name": {"new": "Licht", "old": "Światło"}, \
-                        "tax_number": {"new": "123456789", "old": "1234563218"}, \
-                        "tax_country": {"new": "DE", "old": "PL"}}\
+                        {"name": "Światło", "tax_number": "1234563218", "tax_country": "PL"} -> \
+                        {"name": "Licht", "tax_number": "123456789", "tax_country": "DE"}\
                         """);
         assertThat(
-                        ADMIN.sql(
-                                        "select actor_id from audit.change_log where operation = 'update'")
+                        ADMIN.sql("select actor_id from " + HISTORY + " where operation = 'update'")
                                 .query(UUID.class)
                                 .single())
                 .isEqualTo(jan);
@@ -154,7 +152,8 @@ class SupplierChangeIT extends SuppliersSupport {
 
     private static String lastChange(UUID id) {
         return ADMIN.sql(
-                        "select changes::text from audit.change_log"
+                        "select changes from "
+                                + HISTORY
                                 + " where row_id = ? order by id desc limit 1")
                 .param(id)
                 .query(String.class)

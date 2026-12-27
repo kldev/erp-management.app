@@ -77,6 +77,9 @@ public interface Invoices {
     /** From the newest one. */
     Chunk<Summary> list(Filter filter, int page, int size);
 
+    /** Everything that the pages of the list have together. */
+    long count(Filter filter);
+
     /** Drafts for goods delivered outside Poland, from the oldest one. */
     List<DraftAbroad> draftsAbroad();
 

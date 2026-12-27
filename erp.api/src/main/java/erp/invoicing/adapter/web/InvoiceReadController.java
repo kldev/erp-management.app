@@ -10,7 +10,9 @@ import erp.shared.adapter.web.ExchangeRateBody;
 import erp.shared.adapter.web.MoneyBody;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
+import erp.shared.adapter.web.SearchText;
 import erp.shared.adapter.web.TaxNumberBody;
+import erp.shared.adapter.web.TotalResponse;
 import erp.shared.application.Chunk;
 import erp.shared.domain.Checks;
 import erp.shared.domain.Permission;
@@ -272,7 +274,8 @@ class InvoiceReadController {
     ResponseEntity<Chunk<InvoiceSummaryResponse>> listInvoices(
             @Parameter(
                             description =
-                                    "Part of the number of the invoice or its order, or of the name of the buyer")
+                                    "Part of the number of the invoice or its order, or of the name of the buyer",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
                     @RequestParam(required = false)
                     String search,
             @Parameter(description = "Only invoices in this status") @RequestParam(required = false)
@@ -305,6 +308,34 @@ class InvoiceReadController {
                                 invoices.list(filter, page, size).map(InvoiceSummaryResponse::of)));
     }
 
+    @GetMapping("/count")
+    @RequirePermission(Permission.INVOICES_READ)
+    @Operation(summary = "Count invoices", description = TotalResponse.DESCRIPTION)
+    ResponseEntity<TotalResponse> countInvoices(
+            @Parameter(
+                            description =
+                                    "Part of the number of the invoice or its order, or of the name of the buyer",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
+                    @RequestParam(required = false)
+                    String search,
+            @Parameter(description = "Only invoices in this status") @RequestParam(required = false)
+                    String status,
+            @Parameter(description = "Only invoices that are overdue, or only the others")
+                    @RequestParam(required = false)
+                    Boolean overdue,
+            @Parameter(
+                            description =
+                                    "Only sent or paid invoices with 0% VAT for the EU and without evidence of export, or only the others")
+                    @RequestParam(required = false)
+                    Boolean evidenceMissing,
+            @Parameter(description = "Only invoices of this customer")
+                    @RequestParam(required = false)
+                    UUID customerId) {
+        return Problems.respond(
+                filter(search, status, overdue, evidenceMissing, customerId),
+                filter -> ResponseEntity.ok(new TotalResponse(invoices.count(filter))));
+    }
+
     @GetMapping("/{id}")
     @RequirePermission(Permission.INVOICES_READ)
     @Operation(summary = "Get an invoice")
@@ -321,7 +352,7 @@ class InvoiceReadController {
             Boolean evidenceMissing,
             UUID customerId) {
         var checks = new Checks();
-        var text = isBlank(search) ? null : checks.text("search", search, 200);
+        var text = isBlank(search) ? null : checks.text("search", search, SearchText.MAX_LENGTH);
         var checkedStatus =
                 isBlank(status) ? null : InvoiceStatus.check(checks, "status", status).orElse(null);
         return checks.failed()

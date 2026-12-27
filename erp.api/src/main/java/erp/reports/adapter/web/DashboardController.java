@@ -53,7 +53,15 @@ class DashboardController {
             @Schema(
                             description =
                                     "Net sales of the current month in PLN. Null without `reports.read`.")
-                    MoneyBody salesThisMonth) {
+                    MoneyBody salesThisMonth,
+            @Schema(
+                            description =
+                                    "Value of the goods in stock in PLN, as in its report. Null without `reports.read`.")
+                    MoneyBody stockValue,
+            @Schema(
+                            description =
+                                    "Gross total of all unpaid invoices in PLN. Null without `reports.read`.")
+                    MoneyBody receivables) {
 
         static DashboardResponse of(Dashboard dashboard) {
             var overdue = dashboard.overdueInvoices();
@@ -69,7 +77,9 @@ class DashboardController {
                             : new OverdueInvoicesResponse(
                                     overdue.count(), MoneyBody.of(overdue.gross())),
                     dashboard.invoicesWithoutEvidence(),
-                    MoneyBody.ofNullable(dashboard.salesThisMonth()));
+                    MoneyBody.ofNullable(dashboard.salesThisMonth()),
+                    MoneyBody.ofNullable(dashboard.stockValue()),
+                    MoneyBody.ofNullable(dashboard.receivables()));
         }
     }
 
@@ -88,7 +98,7 @@ class DashboardController {
     @Operation(
             summary = "Show what waits for the signed-in person",
             description =
-                    "Each number is the number of rows on a list. What the person may not see is null.")
+                    "Each count is the number of rows on a list, and each amount is that of a report. What the person may not see is null.")
     DashboardResponse showDashboard() {
         return DashboardResponse.of(showDashboard.handle());
     }

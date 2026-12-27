@@ -131,4 +131,15 @@ class ProductReadIT extends ProductsSupport {
                 .map(p -> p.get("name").asString())
                 .toList();
     }
+
+    @Test
+    void aSearchHasALimit() throws Exception {
+        for (var path : List.of("/api/products", "/api/products/count")) {
+            assertThat(call(key, "GET", path + "?search=" + "x".repeat(200)).statusCode())
+                    .isEqualTo(200);
+            assertInvalid(
+                    call(key, "GET", path + "?search=" + "x".repeat(201)),
+                    "search general.too_long");
+        }
+    }
 }

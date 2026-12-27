@@ -6,5 +6,7 @@ public enum RefusalKind {
     NOT_SIGNED_IN,
     FORBIDDEN,
     NOT_FOUND,
-    CONFLICT
+    CONFLICT,
+    /** The same request may succeed in a minute. */
+    TOO_MANY_REQUESTS
 }

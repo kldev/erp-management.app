@@ -16,6 +16,7 @@ class RolePermissionsTest {
             """
             permission        | administrator | sales | warehouse | purchasing | finance | hr
             accounts.manage   | x             |       |           |            |         |
+            audit.read        | x             |       |           |            |         |
             catalog.read      | x             | x     | x         | x          |         |
             catalog.manage    | x             |       | x         |            |         |
             stock.adjust      | x             |       | x         |            |         |

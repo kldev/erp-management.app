@@ -15,4 +15,6 @@ interface StockMovementView extends Repository<StockMovementRow, UUID> {
 
     /** By the position: a time does not say which of two changes made at once was first. */
     Slice<StockMovementRow> findByProductIdOrderByPositionDesc(UUID productId, Pageable page);
+
+    long countByProductId(UUID productId);
 }

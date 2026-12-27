@@ -171,9 +171,11 @@ class ExportEvidenceIT extends InvoicesSupport {
 
         assertThat(
                         rows(
-                                "select concat_ws('|', operation, changes #>> '{document_number,old}',"
-                                        + " changes #>> '{document_number,new}', actor_id)"
-                                        + " from audit.change_log where table_name = 'export_evidence'"
+                                "select concat_ws('|', operation, before ->> 'document_number',"
+                                        + " after ->> 'document_number', actor_id)"
+                                        + " from "
+                                        + HISTORY
+                                        + " where table_name = 'export_evidence'"
                                         + " order by id"))
                 .containsExactly("insert|CMR 1|" + ewa, "delete|CMR 1|" + ewa);
     }

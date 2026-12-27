@@ -93,6 +93,39 @@ class SignInIT extends ApiSupport {
     }
 
     @Test
+    void afterTwentyFailuresTheAddressWaitsAndOthersWork() throws Exception {
+        var key = signIn(EMAIL);
+        var address = ownAddress();
+        for (int i = 0; i < 19; i++) {
+            assertThat(trySignIn(address, "nobody" + i + "@example.com", PASSWORD).statusCode())
+                    .isEqualTo(401);
+        }
+        // Only failures count, and a known person with a wrong password like an unknown one.
+        assertThat(trySignIn(address, EMAIL, PASSWORD).statusCode()).isEqualTo(204);
+        assertThat(trySignIn(address, EMAIL, "wrong password").statusCode()).isEqualTo(401);
+
+        var refused = trySignIn(address, EMAIL, PASSWORD);
+        assertRefused(refused, 429, "account.too_many_attempts");
+        assertThat(refused.headers().firstValue("Retry-After")).contains("60");
+        // Refused before the account is even looked at.
+        assertRefused(trySignIn(address, EMAIL, "wrong"), 429, "account.too_many_attempts");
+        assertThat(
+                        ADMIN.sql("select failed_sign_ins from app.accounts where email = ?")
+                                .param(EMAIL)
+                                .query(Integer.class)
+                                .single())
+                .isEqualTo(1);
+
+        assertThat(trySignIn(ownAddress(), EMAIL, PASSWORD).statusCode()).isEqualTo(204);
+        // Who is already signed in works on, whatever the address.
+        var me =
+                request("GET", "/api/auth/me", null)
+                        .header("X-Forwarded-For", address)
+                        .header("Cookie", "erp.session=" + key);
+        assertThat(send(me).statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void signingOutEndsTheSession() throws Exception {
         var key = signIn(EMAIL);
         var other = signIn(EMAIL);

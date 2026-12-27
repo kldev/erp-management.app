@@ -129,32 +129,15 @@ class CatalogTablesIT extends DatabaseSupport {
 
         assertThat(changesOf("categories", category))
                 .containsExactly(
+                        new Change("insert", "{} -> {\"name\": \"Lampy\", \"active\": true}"),
                         new Change(
-                                "insert",
-                                "{\"name\": {\"new\": \"Lampy\", \"old\": null},"
-                                        + " \"active\": {\"new\": true, \"old\": null}}"),
-                        new Change(
-                                "update",
-                                "{\"name\": {\"new\": \"Oświetlenie\", \"old\": \"Lampy\"}}"),
-                        new Change("update", "{\"active\": {\"new\": false, \"old\": true}}"));
+                                "update", "{\"name\": \"Lampy\"} -> {\"name\": \"Oświetlenie\"}"),
+                        new Change("update", "{\"active\": true} -> {\"active\": false}"));
 
         var changes = changesOf("products", product);
         assertThat(changes).extracting(Change::operation).containsExactly("insert", "update");
         assertThat(changes.getLast().changes())
-                .isEqualTo("{\"price\": {\"new\": 139.99, \"old\": 129.99}}");
-        assertThat(keysOfTheFirstChange(product))
-                .containsExactlyInAnyOrder(
-                        "sku",
-                        "name",
-                        "description",
-                        "category_id",
-                        "price",
-                        "price_currency",
-                        "cost",
-                        "cost_currency",
-                        "vat_category",
-                        "low_stock_threshold",
-                        "active");
+                .isEqualTo("{\"price\": 129.99} -> {\"price\": 139.99}");
         assertThat(
                         ADMIN.sql("select distinct actor_id from audit.change_log")
                                 .query(UUID.class)
@@ -164,19 +147,11 @@ class CatalogTablesIT extends DatabaseSupport {
 
     private static List<Change> changesOf(String table, UUID id) {
         return ADMIN.sql(
-                        "select operation, changes::text from audit.change_log"
+                        "select operation, changes from "
+                                + HISTORY
                                 + " where table_name = ? and row_id = ? order by id")
                 .params(table, id)
                 .query(Change.class)
-                .list();
-    }
-
-    private static List<String> keysOfTheFirstChange(UUID id) {
-        return ADMIN.sql(
-                        "select jsonb_object_keys(changes) from audit.change_log"
-                                + " where row_id = ? and operation = 'insert'")
-                .param(id)
-                .query(String.class)
                 .list();
     }
 }

@@ -106,6 +106,11 @@ class DbPurchaseOrders implements PurchaseOrders {
     }
 
     @Override
+    public long count(Filter filter) {
+        return rows.count(PurchaseOrderListView.matching(filter));
+    }
+
+    @Override
     public Optional<FirstRequest> findByRequestKey(UUID requestKey) {
         return rows.findByCreatedByAndRequestKey(Actor.current().id(), requestKey)
                 .map(row -> new FirstRequest(row.id, row.number, row.requestDigest));

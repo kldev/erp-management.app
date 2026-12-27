@@ -62,8 +62,8 @@ class ProductChangeIT extends ProductsSupport {
         assertThat(
                         ADMIN.sql(
                                         "select actor_id from audit.change_log where row_id = ?"
-                                                + " and changes -> 'price' ->> 'old' = '129.99'"
-                                                + " and changes -> 'price' ->> 'new' = '9999999.99'")
+                                                + " and before ->> 'price' = '129.99'"
+                                                + " and after ->> 'price' = '9999999.99'")
                                 .param(product)
                                 .query(UUID.class)
                                 .single())

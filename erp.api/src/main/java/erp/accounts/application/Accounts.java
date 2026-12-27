@@ -22,6 +22,9 @@ public interface Accounts {
 
     Chunk<Account> list(Filter filter, int page, int size);
 
+    /** Everything that the pages of the list have together. */
+    long count(Filter filter);
+
     boolean anyExists();
 
     void create(UUID id, AccountDetails details, String passwordHash, Set<Role> roles);

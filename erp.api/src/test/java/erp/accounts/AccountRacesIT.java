@@ -62,7 +62,9 @@ class AccountRacesIT extends ApiSupport {
                 Concurrently.run(
                         Collections.<Callable<Integer>>nCopies(
                                 20,
-                                () -> trySignIn("ewa@example.com", "wrong password").statusCode()));
+                                () ->
+                                        trySignIn(ownAddress(), "ewa@example.com", "wrong password")
+                                                .statusCode()));
 
         assertThat(responses).containsOnly(401);
         assertRefused(trySignIn("ewa@example.com", PASSWORD), 401, "account.invalid_credentials");

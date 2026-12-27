@@ -96,6 +96,11 @@ class DbOrders implements Orders {
     }
 
     @Override
+    public long count(Filter filter) {
+        return rows.count(OrderListView.matching(filter));
+    }
+
+    @Override
     public Optional<Order> findByRequestKey(UUID requestKey) {
         return rows.findByCreatedByAndRequestKey(Actor.current().id(), requestKey)
                 .map(this::toDomain);

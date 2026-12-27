@@ -8,6 +8,8 @@ import erp.shared.adapter.web.ExchangeRateBody;
 import erp.shared.adapter.web.MoneyBody;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
+import erp.shared.adapter.web.SearchText;
+import erp.shared.adapter.web.TotalResponse;
 import erp.shared.application.Chunk;
 import erp.shared.domain.Checks;
 import erp.shared.domain.GeneralErrors;
@@ -156,7 +158,9 @@ class OrderReadController {
             description =
                     "A page from the newest one and the information whether there is another one, without the total.")
     ResponseEntity<Chunk<OrderSummaryResponse>> listOrders(
-            @Parameter(description = "Part of the number or of the name of the customer")
+            @Parameter(
+                            description = "Part of the number or of the name of the customer",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
                     @RequestParam(required = false)
                     String search,
             @Parameter(description = "Only orders in this status") @RequestParam(required = false)
@@ -185,6 +189,29 @@ class OrderReadController {
                                 orders.list(filter, page, size).map(OrderSummaryResponse::of)));
     }
 
+    @GetMapping("/count")
+    @RequirePermission(Permission.ORDERS_READ)
+    @Operation(summary = "Count orders", description = TotalResponse.DESCRIPTION)
+    ResponseEntity<TotalResponse> countOrders(
+            @Parameter(
+                            description = "Part of the number or of the name of the customer",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
+                    @RequestParam(required = false)
+                    String search,
+            @Parameter(description = "Only orders in this status") @RequestParam(required = false)
+                    String status,
+            @Parameter(description = "Only orders of this customer") @RequestParam(required = false)
+                    UUID customerId,
+            @Parameter(
+                            description =
+                                    "True for orders with an active invoice. False for those that still need one, so without the cancelled ones")
+                    @RequestParam(required = false)
+                    Boolean invoiced) {
+        return Problems.respond(
+                filter(search, status, customerId, invoiced),
+                filter -> ResponseEntity.ok(new TotalResponse(orders.count(filter))));
+    }
+
     @GetMapping("/{id}")
     @RequirePermission(Permission.ORDERS_READ)
     @Operation(summary = "Get an order")
@@ -200,7 +227,7 @@ class OrderReadController {
     private static Result<Orders.Filter> filter(
             String search, String status, UUID customerId, Boolean invoiced) {
         var checks = new Checks();
-        var text = isBlank(search) ? null : checks.text("search", search, 200);
+        var text = isBlank(search) ? null : checks.text("search", search, SearchText.MAX_LENGTH);
         var checkedStatus =
                 isBlank(status) ? null : OrderStatus.check(checks, "status", status).orElse(null);
         return checks.failed()

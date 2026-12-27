@@ -156,7 +156,8 @@ class PurchaseInEuroIT extends PurchasesSupport {
                 .hasMessageContaining("Only a draft of a purchase can change");
         assertThat(
                         ADMIN.sql(
-                                        "select changes #>> '{exchange_rate,new}' from audit.change_log"
+                                        "select after ->> 'exchange_rate' from "
+                                                + HISTORY
                                                 + " where table_name = 'purchase_orders' and operation = 'update'")
                                 .query(String.class)
                                 .single())

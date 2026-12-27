@@ -58,6 +58,9 @@ public interface Orders {
     /** From the newest one. */
     Chunk<Summary> list(Filter filter, int page, int size);
 
+    /** Everything that the pages of the list have together. */
+    long count(Filter filter);
+
     /** An order created with this key by the current actor. Nobody finds an order of others. */
     Optional<Order> findByRequestKey(UUID requestKey);
 

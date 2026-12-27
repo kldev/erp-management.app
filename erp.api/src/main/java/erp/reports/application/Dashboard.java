@@ -15,7 +15,9 @@ public record Dashboard(
         Long invoiceDrafts,
         OverdueInvoices overdueInvoices,
         Long invoicesWithoutEvidence,
-        Money salesThisMonth) {
+        Money salesThisMonth,
+        Money stockValue,
+        Money receivables) {
 
     /** The amount is gross, in PLN. */
     public record OverdueInvoices(long count, Money gross) {}

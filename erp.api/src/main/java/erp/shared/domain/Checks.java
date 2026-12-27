@@ -1,11 +1,15 @@
 package erp.shared.domain;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
 /** Collects all the errors of one request, so the caller gets them at once. */
 public final class Checks {
+
+    private static final LocalDate FIRST_DAY = LocalDate.of(2000, 1, 1);
+    private static final LocalDate LAST_DAY = LocalDate.of(2099, 12, 31);
 
     private final List<FieldError> errors = new ArrayList<>();
 
@@ -59,6 +63,15 @@ public final class Checks {
             add(field, GeneralErrors.INVALID_FORMAT);
         }
         return text;
+    }
+
+    /** Only days of this century. Java knows years that the database does not. */
+    public boolean day(String field, LocalDate value) {
+        var known = !value.isBefore(FIRST_DAY) && !value.isAfter(LAST_DAY);
+        if (!known) {
+            add(field, GeneralErrors.OUT_OF_RANGE);
+        }
+        return known;
     }
 
     /** A whole number from zero to the limit. */

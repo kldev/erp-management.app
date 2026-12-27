@@ -3,6 +3,8 @@ package erp.catalog.adapter.web;
 import erp.catalog.application.Products;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
+import erp.shared.adapter.web.SearchText;
+import erp.shared.adapter.web.TotalResponse;
 import erp.shared.application.Chunk;
 import erp.shared.domain.Checks;
 import erp.shared.domain.GeneralErrors;
@@ -10,6 +12,7 @@ import erp.shared.domain.Permission;
 import erp.shared.domain.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -39,7 +42,10 @@ class ProductReadController {
             description =
                     "A page sorted by name and the information whether there is another one, without the total.")
     ResponseEntity<Chunk<ProductResponse>> listProducts(
-            @Parameter(description = "Part of the SKU or name") @RequestParam(required = false)
+            @Parameter(
+                            description = "Part of the SKU or name",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
+                    @RequestParam(required = false)
                     String search,
             @Parameter(description = "Only products of this category")
                     @RequestParam(required = false)
@@ -67,6 +73,29 @@ class ProductReadController {
                                 products.list(filter, page, size).map(ProductResponse::of)));
     }
 
+    @GetMapping("/count")
+    @RequirePermission(Permission.CATALOG_READ)
+    @Operation(summary = "Count products", description = TotalResponse.DESCRIPTION)
+    ResponseEntity<TotalResponse> countProducts(
+            @Parameter(
+                            description = "Part of the SKU or name",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
+                    @RequestParam(required = false)
+                    String search,
+            @Parameter(description = "Only products of this category")
+                    @RequestParam(required = false)
+                    UUID categoryId,
+            @Parameter(description = "Only active or only inactive products")
+                    @RequestParam(required = false)
+                    Boolean active,
+            @Parameter(description = "Only products with low stock, or only the others")
+                    @RequestParam(required = false)
+                    Boolean lowStock) {
+        return Problems.respond(
+                filter(search, categoryId, active, lowStock),
+                filter -> ResponseEntity.ok(new TotalResponse(products.count(filter))));
+    }
+
     @GetMapping("/{id}")
     @RequirePermission(Permission.CATALOG_READ)
     @Operation(summary = "Get a product")
@@ -82,7 +111,10 @@ class ProductReadController {
     private static Result<Products.Filter> filter(
             String search, UUID categoryId, Boolean active, Boolean lowStock) {
         var checks = new Checks();
-        var text = search == null || search.isBlank() ? null : checks.text("search", search, 200);
+        var text =
+                search == null || search.isBlank()
+                        ? null
+                        : checks.text("search", search, SearchText.MAX_LENGTH);
         return checks.failed()
                 ? checks.refused()
                 : Result.ok(new Products.Filter(text, categoryId, active, lowStock));

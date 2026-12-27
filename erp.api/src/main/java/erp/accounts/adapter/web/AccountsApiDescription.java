@@ -55,12 +55,15 @@ class AccountsApiDescription {
         };
     }
 
+    /** The list and the count of its rows have the same filters. */
     private static void parameter(OpenAPI api, String name, String codes) {
-        api.getPaths().get("/api/accounts").getGet().getParameters().stream()
-                .filter(parameter -> parameter.getName().equals(name))
-                .findFirst()
-                .orElseThrow()
-                .setSchema(reference(codes));
+        for (var path : List.of("/api/accounts", "/api/accounts/count")) {
+            api.getPaths().get(path).getGet().getParameters().stream()
+                    .filter(parameter -> parameter.getName().equals(name))
+                    .findFirst()
+                    .orElseThrow()
+                    .setSchema(reference(codes));
+        }
     }
 
     private static Schema<?> listOf(String codes) {

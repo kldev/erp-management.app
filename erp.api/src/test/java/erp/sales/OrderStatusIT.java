@@ -53,7 +53,7 @@ class OrderStatusIT extends OrdersSupport {
         assertVersion(move(order, "deliver", 2), 3);
         assertVersion(move(order, "deliver", 1), 3);
 
-        assertThat(rows("select operation from audit.change_log where table_name = 'orders'"))
+        assertThat(rows("select operation from " + HISTORY + " where table_name = 'orders'"))
                 .containsExactly("insert", "update", "update");
     }
 

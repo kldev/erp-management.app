@@ -156,7 +156,8 @@ class InvoiceInEuroIT extends InvoicesSupport {
 
         assertThat(
                         rows(
-                                "select changes #>> '{exchange_rate,new}' from audit.change_log"
+                                "select after ->> 'exchange_rate' from "
+                                        + HISTORY
                                         + " where table_name = 'invoices' and operation = 'update'"))
                 .containsExactly("4.3000");
     }

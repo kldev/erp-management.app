@@ -26,6 +26,8 @@ public interface Stock {
     /** From the newest one. */
     Chunk<Movement> movements(UUID productId, int page, int size);
 
+    long countMovements(UUID productId);
+
     /** Refused when the stock would go below zero. */
     void adjust(UUID movementId, UUID productId, StockAdjustment adjustment);
 }

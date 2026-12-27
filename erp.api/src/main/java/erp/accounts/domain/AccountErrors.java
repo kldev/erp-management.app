@@ -13,6 +13,11 @@ public final class AccountErrors {
 
     public static final Refusal INVALID_CREDENTIALS =
             Refusal.of("account.invalid_credentials", RefusalKind.NOT_SIGNED_IN);
+
+    /** From one address, whoever tried to sign in. */
+    public static final Refusal TOO_MANY_ATTEMPTS =
+            Refusal.of("account.too_many_attempts", RefusalKind.TOO_MANY_REQUESTS);
+
     public static final Refusal OWN_ROLES = Refusal.of("account.own_roles", RefusalKind.FORBIDDEN);
     public static final Refusal OWN_STATUS =
             Refusal.of("account.own_status", RefusalKind.FORBIDDEN);

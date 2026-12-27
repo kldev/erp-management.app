@@ -28,6 +28,7 @@ public final class RolePermissions {
     private static Set<Role> rolesWith(Permission permission) {
         return switch (permission) {
             case ACCOUNTS_MANAGE -> Set.of(ADMINISTRATOR);
+            case AUDIT_READ -> Set.of(ADMINISTRATOR);
             case CATALOG_READ -> Set.of(ADMINISTRATOR, SALES, WAREHOUSE, PURCHASING);
             case CATALOG_MANAGE -> Set.of(ADMINISTRATOR, WAREHOUSE);
             case STOCK_ADJUST -> Set.of(ADMINISTRATOR, WAREHOUSE);

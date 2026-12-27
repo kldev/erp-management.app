@@ -49,19 +49,13 @@ class AccountAuditIT extends ApiSupport {
                         new Change(
                                 "accounts",
                                 "update",
-                                "{\"name\": {\"new\": \"Ewa N\", \"old\": \"Ewa\"}}"),
-                        new Change(
-                                "account_roles",
-                                "delete",
-                                "{\"role\": {\"new\": null, \"old\": \"finance\"}}"),
-                        new Change(
-                                "account_roles",
-                                "insert",
-                                "{\"role\": {\"new\": \"sales\", \"old\": null}}"),
+                                "{\"name\": \"Ewa\"} -> {\"name\": \"Ewa N\"}"),
+                        new Change("account_roles", "delete", "{\"role\": \"finance\"} -> {}"),
+                        new Change("account_roles", "insert", "{} -> {\"role\": \"sales\"}"),
                         new Change(
                                 "accounts",
                                 "update",
-                                "{\"status\": {\"new\": \"blocked\", \"old\": \"active\"}}"));
+                                "{\"status\": \"active\"} -> {\"status\": \"blocked\"}"));
         assertThat(
                         ADMIN.sql("select distinct actor_id from audit.change_log")
                                 .query(UUID.class)
@@ -97,7 +91,7 @@ class AccountAuditIT extends ApiSupport {
         responses.forEach(response -> everything.append(response.body()));
         everything.append(
                 ADMIN.sql(
-                                "select coalesce(string_agg(changes::text, ' '), '') from audit.change_log")
+                                "select coalesce(string_agg(concat(before, after), ' '), '') from audit.change_log")
                         .query(String.class)
                         .single());
 
@@ -114,7 +108,8 @@ class AccountAuditIT extends ApiSupport {
 
     private static List<Change> changesOf(UUID id) {
         return ADMIN.sql(
-                        "select table_name, operation, changes::text from audit.change_log"
+                        "select table_name, operation, changes from "
+                                + HISTORY
                                 + " where row_id = ? order by id")
                 .param(id)
                 .query(Change.class)

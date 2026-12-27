@@ -94,7 +94,7 @@ class InvoiceRacesIT extends InvoicesSupport {
                 .containsOnly(sent.getFirst().body());
         assertThat(rows("select last_number from app.document_numbers where kind = 'INV'"))
                 .containsExactly("1");
-        assertThat(rows("select operation from audit.change_log where table_name = 'invoices'"))
+        assertThat(rows("select operation from " + HISTORY + " where table_name = 'invoices'"))
                 .containsExactly("insert", "update");
     }
 

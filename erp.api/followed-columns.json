@@ -1,0 +1,120 @@
+{
+	"account_roles": [
+		"role"
+	],
+	"accounts": [
+		"email",
+		"name",
+		"password_changed_at",
+		"status"
+	],
+	"categories": [
+		"active",
+		"name"
+	],
+	"customers": [
+		"active",
+		"city",
+		"country",
+		"email",
+		"kind",
+		"name",
+		"phone",
+		"postal_code",
+		"street",
+		"tax_country",
+		"tax_number"
+	],
+	"export_evidence": [
+		"document_date",
+		"document_number",
+		"invoice_id",
+		"kind"
+	],
+	"invoices": [
+		"buyer_city",
+		"buyer_country",
+		"buyer_kind",
+		"buyer_name",
+		"buyer_postal_code",
+		"buyer_street",
+		"buyer_tax_country",
+		"buyer_tax_number",
+		"cancelled_at",
+		"currency",
+		"customer_id",
+		"delivery_country",
+		"due_date",
+		"exchange_rate",
+		"exchange_rate_date",
+		"exchange_rate_table",
+		"gross_total",
+		"issue_date",
+		"net_total",
+		"number",
+		"order_id",
+		"paid_at",
+		"status",
+		"vat_total"
+	],
+	"orders": [
+		"cancelled_at",
+		"city",
+		"country",
+		"currency",
+		"customer_id",
+		"delivered_at",
+		"exchange_rate",
+		"exchange_rate_date",
+		"exchange_rate_table",
+		"net_total",
+		"number",
+		"pickup",
+		"postal_code",
+		"shipped_at",
+		"status",
+		"street"
+	],
+	"products": [
+		"active",
+		"category_id",
+		"cost",
+		"cost_currency",
+		"description",
+		"low_stock_threshold",
+		"name",
+		"price",
+		"price_currency",
+		"sku",
+		"vat_category"
+	],
+	"purchase_orders": [
+		"approved_at",
+		"approved_by",
+		"author_id",
+		"cancelled_at",
+		"currency",
+		"exchange_rate",
+		"exchange_rate_date",
+		"exchange_rate_table",
+		"net_total",
+		"number",
+		"received_at",
+		"received_by",
+		"status",
+		"submitted_at",
+		"supplier_id"
+	],
+	"suppliers": [
+		"active",
+		"city",
+		"country",
+		"email",
+		"name",
+		"phone",
+		"postal_code",
+		"street",
+		"tax_country",
+		"tax_number"
+	]
+}

@@ -7,6 +7,8 @@ import erp.shared.adapter.web.ExchangeRateBody;
 import erp.shared.adapter.web.MoneyBody;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
+import erp.shared.adapter.web.SearchText;
+import erp.shared.adapter.web.TotalResponse;
 import erp.shared.application.Chunk;
 import erp.shared.domain.Checks;
 import erp.shared.domain.GeneralErrors;
@@ -161,7 +163,9 @@ class PurchaseReadController {
             description =
                     "A page from the newest one and the information whether there is another one, without the total.")
     ResponseEntity<Chunk<PurchaseSummaryResponse>> listPurchases(
-            @Parameter(description = "Part of the number or of the name of the supplier")
+            @Parameter(
+                            description = "Part of the number or of the name of the supplier",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
                     @RequestParam(required = false)
                     String search,
             @Parameter(description = "Only purchases in this status")
@@ -189,6 +193,26 @@ class PurchaseReadController {
                                         .map(PurchaseSummaryResponse::of)));
     }
 
+    @GetMapping("/count")
+    @RequirePermission(Permission.PURCHASES_READ)
+    @Operation(summary = "Count purchases", description = TotalResponse.DESCRIPTION)
+    ResponseEntity<TotalResponse> countPurchases(
+            @Parameter(
+                            description = "Part of the number or of the name of the supplier",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
+                    @RequestParam(required = false)
+                    String search,
+            @Parameter(description = "Only purchases in this status")
+                    @RequestParam(required = false)
+                    String status,
+            @Parameter(description = "Only purchases from this supplier")
+                    @RequestParam(required = false)
+                    UUID supplierId) {
+        return Problems.respond(
+                filter(search, status, supplierId),
+                filter -> ResponseEntity.ok(new TotalResponse(purchases.count(filter))));
+    }
+
     @GetMapping("/{id}")
     @RequirePermission(Permission.PURCHASES_READ)
     @Operation(summary = "Get a purchase")
@@ -212,7 +236,7 @@ class PurchaseReadController {
     private static Result<PurchaseOrders.Filter> filter(
             String search, String status, UUID supplierId) {
         var checks = new Checks();
-        var text = isBlank(search) ? null : checks.text("search", search, 200);
+        var text = isBlank(search) ? null : checks.text("search", search, SearchText.MAX_LENGTH);
         var checkedStatus =
                 isBlank(status)
                         ? null

@@ -96,7 +96,7 @@ class OrderInEuroIT extends OrdersSupport {
 
         assertThat(
                         rows(
-                                "select changes #>> '{exchange_rate,new}' from audit.change_log"
+                                "select after ->> 'exchange_rate' from audit.change_log"
                                         + " where table_name = 'orders'"))
                 .containsExactly("4.3000");
     }

@@ -30,11 +30,13 @@ class DashboardIT extends InvoicesSupport {
     @ParameterizedTest
     @CsvSource({
         "administrator, ordersToShip productsLowOnStock purchasesToApprove purchasesToReceive"
-                + " ordersToInvoice invoiceDrafts overdueInvoices invoicesWithoutEvidence salesThisMonth",
+                + " ordersToInvoice invoiceDrafts overdueInvoices invoicesWithoutEvidence salesThisMonth"
+                + " stockValue receivables",
         "sales, ordersToShip productsLowOnStock overdueInvoices",
         "warehouse, productsLowOnStock purchasesToReceive",
         "purchasing, productsLowOnStock purchasesToApprove",
-        "finance, ordersToInvoice invoiceDrafts overdueInvoices invoicesWithoutEvidence salesThisMonth",
+        "finance, ordersToInvoice invoiceDrafts overdueInvoices invoicesWithoutEvidence salesThisMonth"
+                + " stockValue receivables",
         "hr, ''"
     })
     void everyRoleGetsItsOwnTiles(String role, String tiles) throws Exception {
@@ -83,6 +85,20 @@ class DashboardIT extends InvoicesSupport {
         assertThat(dashboard.at("/overdueInvoices/count").asInt()).isEqualTo(2);
         assertThat(dashboard.at("/overdueInvoices/gross/amount").asString()).isEqualTo("147.60");
         assertThat(json(call(admin, "GET", "/api/invoices?overdue=true")).get("items")).hasSize(2);
+
+        // The amounts are those of the reports.
+        assertThat(dashboard.at("/stockValue/amount").asString())
+                .isNotEqualTo("0.00")
+                .isEqualTo(
+                        json(call(admin, "GET", "/api/reports/stock-value"))
+                                .at("/value/amount")
+                                .asString());
+        assertThat(dashboard.at("/receivables/amount").asString())
+                .isNotEqualTo("0.00")
+                .isEqualTo(
+                        json(call(admin, "GET", "/api/reports/receivables"))
+                                .at("/amounts/total/amount")
+                                .asString());
     }
 
     @Test

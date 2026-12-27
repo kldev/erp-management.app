@@ -42,8 +42,11 @@ class SignInController {
     private final SignIn signIn;
     private final Sessions sessions;
     private final MeterRegistry meters;
+    private final ClientAddress clientAddress;
 
-    SignInController(SignIn signIn, Sessions sessions, MeterRegistry meters) {
+    SignInController(
+            SignIn signIn, Sessions sessions, MeterRegistry meters, ClientAddress clientAddress) {
+        this.clientAddress = clientAddress;
         this.signIn = signIn;
         this.sessions = sessions;
         this.meters = meters;
@@ -56,8 +59,9 @@ class SignInController {
             summary = "Sign in",
             description =
                     "Sets the session cookie. An unknown e-mail, a wrong password, a blocked account and a pause after five wrong passwords give the same answer.")
-    ResponseEntity<Void> signIn(@RequestBody SignInRequest request) {
-        var result = signIn.handle(request.email(), request.password());
+    ResponseEntity<Void> signIn(@RequestBody SignInRequest request, HttpServletRequest connection) {
+        var result =
+                signIn.handle(clientAddress.of(connection), request.email(), request.password());
         var succeeded = result instanceof Result.Ok;
         meters.counter("erp.sign_in", "result", succeeded ? "success" : "refused").increment();
         if (!succeeded) {

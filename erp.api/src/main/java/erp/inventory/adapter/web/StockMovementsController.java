@@ -4,6 +4,7 @@ import erp.inventory.DocumentStock.Document;
 import erp.inventory.application.Stock;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
+import erp.shared.adapter.web.TotalResponse;
 import erp.shared.application.Chunk;
 import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Permission;
@@ -94,14 +95,27 @@ class StockMovementsController {
                     @Min(1)
                     @Max(100)
                     int size) {
-        Result<UUID> product =
-                stock.hasProduct(productId)
-                        ? Result.ok(productId)
-                        : Result.refused(GeneralErrors.NOT_FOUND);
         return Problems.respond(
-                product,
+                known(productId),
                 id ->
                         ResponseEntity.ok(
                                 stock.movements(id, page, size).map(StockMovementResponse::of)));
+    }
+
+    @GetMapping("/{productId}/movements/count")
+    @RequirePermission(Permission.CATALOG_READ)
+    @Operation(summary = "Count movements of a product", description = TotalResponse.DESCRIPTION)
+    ResponseEntity<TotalResponse> countStockMovements(
+            @Parameter(description = "Product whose stock was changed") @PathVariable
+                    UUID productId) {
+        return Problems.respond(
+                known(productId),
+                id -> ResponseEntity.ok(new TotalResponse(stock.countMovements(id))));
+    }
+
+    private Result<UUID> known(UUID productId) {
+        return stock.hasProduct(productId)
+                ? Result.ok(productId)
+                : Result.refused(GeneralErrors.NOT_FOUND);
     }
 }

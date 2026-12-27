@@ -35,7 +35,9 @@ public class ShowDashboard {
                 ifCan(actor, Permission.INVOICES_MANAGE, waiting::invoiceDrafts),
                 ifCan(actor, Permission.INVOICES_READ, waiting::overdueInvoices),
                 ifCan(actor, Permission.INVOICES_MANAGE, waiting::invoicesWithoutEvidence),
-                ifCan(actor, Permission.REPORTS_READ, () -> reports.netSales(thisMonth())));
+                ifCan(actor, Permission.REPORTS_READ, () -> reports.netSales(thisMonth())),
+                ifCan(actor, Permission.REPORTS_READ, reports::wholeStockValue),
+                ifCan(actor, Permission.REPORTS_READ, reports::unpaid));
     }
 
     /** Without the permission the question is not even asked. */
@@ -44,7 +46,6 @@ public class ShowDashboard {
     }
 
     private Period thisMonth() {
-        var month = YearMonth.from(today.date());
-        return new Period(month.atDay(1), month.atEndOfMonth());
+        return Period.ofMonth(YearMonth.from(today.date()));
     }
 }

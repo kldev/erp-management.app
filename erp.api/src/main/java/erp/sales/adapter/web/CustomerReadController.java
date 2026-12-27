@@ -4,6 +4,8 @@ import erp.sales.application.Customers;
 import erp.sales.domain.Customer;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
+import erp.shared.adapter.web.SearchText;
+import erp.shared.adapter.web.TotalResponse;
 import erp.shared.application.Chunk;
 import erp.shared.domain.Checks;
 import erp.shared.domain.CustomerKind;
@@ -12,6 +14,7 @@ import erp.shared.domain.Permission;
 import erp.shared.domain.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -41,7 +44,9 @@ class CustomerReadController {
             description =
                     "A page sorted by name and the information whether there is another one, without the total.")
     ResponseEntity<Chunk<CustomerResponse>> listCustomers(
-            @Parameter(description = "Part of the name, e-mail or tax number")
+            @Parameter(
+                            description = "Part of the name, e-mail or tax number",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
                     @RequestParam(required = false)
                     String search,
             @Parameter(description = "Only companies or only persons")
@@ -67,6 +72,26 @@ class CustomerReadController {
                                 customers.list(filter, page, size).map(CustomerResponse::of)));
     }
 
+    @GetMapping("/count")
+    @RequirePermission(Permission.CUSTOMERS_READ)
+    @Operation(summary = "Count customers", description = TotalResponse.DESCRIPTION)
+    ResponseEntity<TotalResponse> countCustomers(
+            @Parameter(
+                            description = "Part of the name, e-mail or tax number",
+                            schema = @Schema(type = "string", maxLength = SearchText.MAX_LENGTH))
+                    @RequestParam(required = false)
+                    String search,
+            @Parameter(description = "Only companies or only persons")
+                    @RequestParam(required = false)
+                    String kind,
+            @Parameter(description = "Only active or only inactive customers")
+                    @RequestParam(required = false)
+                    Boolean active) {
+        return Problems.respond(
+                filter(search, kind, active),
+                filter -> ResponseEntity.ok(new TotalResponse(customers.count(filter))));
+    }
+
     @GetMapping("/{id}")
     @RequirePermission(Permission.CUSTOMERS_READ)
     @Operation(summary = "Get a customer")
@@ -83,7 +108,7 @@ class CustomerReadController {
 
     private static Result<Customers.Filter> filter(String search, String kind, Boolean active) {
         var checks = new Checks();
-        var text = isBlank(search) ? null : checks.text("search", search, 200);
+        var text = isBlank(search) ? null : checks.text("search", search, SearchText.MAX_LENGTH);
         var checkedKind =
                 isBlank(kind) ? null : CustomerKind.check(checks, "kind", kind).orElse(null);
         return checks.failed()

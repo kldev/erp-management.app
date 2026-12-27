@@ -43,6 +43,11 @@ class DbStock implements Stock {
     }
 
     @Override
+    public long countMovements(UUID productId) {
+        return movements.countByProductId(productId);
+    }
+
+    @Override
     public void adjust(UUID movementId, UUID productId, StockAdjustment adjustment) {
         db.sql("call app.stock_adjust(?, ?, ?, ?)")
                 .params(movementId, productId, adjustment.change(), adjustment.reason())
