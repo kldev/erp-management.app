@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -17,14 +18,25 @@ class SettingsTest {
 
     private static final Map<String, String> COMPLETE =
             Map.of(
-                    "DB_APP_PASSWORD", "secret-app",
-                    "DB_READER_PASSWORD", "secret-reader",
-                    "ERP_SEED_PASSWORD", "secret-seed");
+                    "DB_APP_PASSWORD",
+                    "secret-app",
+                    "DB_READER_PASSWORD",
+                    "secret-reader",
+                    "DB_OWNER_PASSWORD",
+                    "secret-owner",
+                    "ERP_SEED_PASSWORD",
+                    "secret-seed");
 
     @TempDir Path directory;
 
     @ParameterizedTest
-    @ValueSource(strings = {"DB_APP_PASSWORD", "DB_READER_PASSWORD", "ERP_SEED_PASSWORD"})
+    @ValueSource(
+            strings = {
+                "DB_APP_PASSWORD",
+                "DB_READER_PASSWORD",
+                "DB_OWNER_PASSWORD",
+                "ERP_SEED_PASSWORD"
+            })
     void saysWhichPasswordIsMissing(String name) {
         for (var empty : new String[] {null, "", " "}) {
             var values = new HashMap<>(COMPLETE);
@@ -63,6 +75,16 @@ class SettingsTest {
 
         assertThat(settings.databaseUrl()).isEqualTo("jdbc:postgresql://127.0.0.1:2222/other");
         assertThat(settings.appPassword()).isEqualTo("secret-app");
+    }
+
+    /** One more doubles the time of each guess, and the API uses the same. */
+    @Test
+    void theRealRunHasSafePasswordsAndAllTheData() {
+        var settings = Settings.from(COMPLETE);
+
+        assertThat(settings.passwordStrength()).isEqualTo(12);
+        assertThat(settings.withMany()).isTrue();
+        assertThat(settings.today()).isEqualTo(LocalDate.now(ExchangeRate.POLAND));
     }
 
     @Test

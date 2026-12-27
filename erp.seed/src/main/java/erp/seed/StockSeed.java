@@ -1,14 +1,17 @@
 package erp.seed;
 
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 /**
  * Opening stock of the sample goods: plenty, little and, for the goods that are not here, nothing.
+ *
+ * @param since when all of them appeared, or null when it is now
  */
-class StockSeed implements SeedStep {
+record StockSeed(String name, List<Item> items, OffsetDateTime since) implements SeedStep {
 
     private static final String REASON = "Opening stock";
 
@@ -39,15 +42,10 @@ class StockSeed implements SeedStep {
     record Item(UUID movementId, UUID productId, String sku, int pieces) {}
 
     @Override
-    public String name() {
-        return "Stock";
-    }
-
-    @Override
     public Summary run(Database database) throws SQLException {
         var added = new ArrayList<String>();
         var existing = new ArrayList<String>();
-        for (var item : ITEMS) {
+        for (var item : items) {
             // Goods that somebody else has added under the same SKU are not ours to count.
             if (!database.exists("select from app.product_list where id = ?", item.productId())) {
                 continue;
@@ -58,15 +56,20 @@ class StockSeed implements SeedStep {
                 existing.add(item.sku());
                 continue;
             }
-            database.write(procedures -> {
-                procedures.actAs(Database.SYSTEM);
-                procedures.call(
-                        "call app.stock_adjust(?, ?, ?, ?)",
-                        item.movementId(),
-                        item.productId(),
-                        item.pieces(),
-                        REASON);
-            });
+            database.write(
+                    since,
+                    procedures -> {
+                        procedures.actAs(Database.SYSTEM);
+                        procedures.call(
+                                "call app.stock_adjust(?, ?, ?, ?)",
+                                item.movementId(),
+                                item.productId(),
+                                item.pieces(),
+                                REASON);
+                        if (since != null) {
+                            Past.moveOpeningStock(procedures, item.movementId(), since);
+                        }
+                    });
             added.add(item.sku() + " " + item.pieces());
         }
         return new Summary(added, existing);

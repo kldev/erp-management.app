@@ -2,78 +2,34 @@ package erp.seed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
-import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.MountableFile;
 
 /**
  * Runs the whole program on a database with the real users and the migrations of the API, so a
- * changed procedure fails here at once.
+ * changed procedure fails here at once. The generated data has its own tests.
  */
 class SeedIT {
 
-    private static final String SECRET = "test-database";
-    private static final String PASSWORD = "common password";
-    private static final String MIGRATIONS =
-            "filesystem:../erp.api/src/main/resources/db/migration";
-
-    private static final PostgreSQLContainer POSTGRES =
-            new PostgreSQLContainer("postgres:18.7")
-                    .withUsername("postgres")
-                    .withPassword(SECRET)
-                    .withCopyFileToContainer(
-                            MountableFile.forHostPath("../infrastructure/postgres/roles.sh"),
-                            "/roles.sh");
-
-    private final ByteArrayOutputStream out = new ByteArrayOutputStream();
-    private final ByteArrayOutputStream err = new ByteArrayOutputStream();
-
-    @BeforeAll
-    static void start() {
-        POSTGRES.start();
-    }
+    private TestDatabase database;
+    private String out;
+    private String err;
 
     /** Each test starts with a new database, as empty as after the first start of the API. */
     @BeforeEach
     void database() throws Exception {
-        try (var admin = connect("postgres");
-                var statement = admin.createStatement()) {
-            statement.execute("drop database if exists erp with (force)");
-        }
-        createDatabase();
-        migrate();
-        saveRate();
-    }
-
-    /** The API does it soon after its start. */
-    private static void saveRate() throws SQLException {
-        execute(
-                """
-                call app.exchange_rate_save('EUR', (now() at time zone 'Europe/Warsaw')::date, 4.3000,
-                    '246/A/NBP/2026', (now() at time zone 'Europe/Warsaw')::date - 1)
-                """);
+        database = TestDatabase.create("erp");
     }
 
     @Test
     void addsPeopleReadyToWork() throws Exception {
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out)).contains("Accounts: 9 added, 0 already there", "+ ewa.nowak@");
+        assertThat(out).contains("Accounts: 10 added, 0 already there", "+ ewa.nowak@");
         assertThat(
                         query(
                                 """
@@ -89,12 +45,13 @@ class SeedIT {
                         "Zofia Lis|hr|active|t",
                         "Marek Dudek|finance+sales|active|f",
                         "Tomasz Gil|warehouse|blocked|t",
-                        "Adam Król|purchasing|active|f");
+                        "Adam Król|purchasing|active|f",
+                        "Kinga Maj|sales|active|f");
         var encoder = new BCryptPasswordEncoder();
         var hashes = query("select password_hash from app.accounts where kind = 'person'");
         assertThat(hashes)
                 .doesNotHaveDuplicates()
-                .allMatch(hash -> encoder.matches(PASSWORD, hash));
+                .allMatch(hash -> encoder.matches(TestDatabase.PASSWORD, hash));
     }
 
     @Test
@@ -107,12 +64,12 @@ class SeedIT {
                                 select distinct author.name, change.row_id in (select id from app.purchase_orders)
                                 from audit.change_log change
                                 join app.accounts author on author.id = change.actor_id
-                                where change.operation = 'insert' and change.row_id <> author.id
+                                where change.before = '{}' and change.row_id <> author.id
                                 order by 1
                                 """))
                 .containsExactly("Adam Król|t", "Jan Bielecki|t", "System|f");
-        assertThat(query("select from audit.change_log where operation = 'insert'"))
-                .hasSize(9 + 10 + 6 + 24 + 12 + 11 + 20 + 5 + 7);
+        assertThat(query("select from audit.change_log where before = '{}'"))
+                .hasSize(10 + 11 + 6 + 24 + 12 + 11 + 20 + 5 + 7);
         assertThat(
                         query(
                                 """
@@ -153,13 +110,12 @@ class SeedIT {
                 """);
         var before = everything();
         var changes = query("select id from audit.change_log");
-        out.reset();
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
+        assertThat(out)
                 .contains(
-                        "Accounts: 0 added, 9 already there",
+                        "Accounts: 0 added, 10 already there",
                         "Catalog: 0 added, 30 already there",
                         "Stock: 0 added, 20 already there",
                         "Customers: 0 added, 12 already there",
@@ -176,8 +132,7 @@ class SeedIT {
     void addsGoodsForTwoPagesOfTheList() throws Exception {
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
-                .contains("Catalog: 30 added, 0 already there", "+ LMP-001 Lampa biurkowa");
+        assertThat(out).contains("Catalog: 30 added, 0 already there", "+ LMP-001 Lampa biurkowa");
         assertThat(
                         query(
                                 """
@@ -209,7 +164,7 @@ class SeedIT {
     void someGoodsAreInStockSomeAreLowAndSomeAreMissing() throws Exception {
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out)).contains("Stock: 20 added, 0 already there", "+ BIU-001 1250");
+        assertThat(out).contains("Stock: 20 added, 0 already there", "+ BIU-001 1250");
         assertThat(query("select sku from app.product_list where stock = 0 order by sku"))
                 .containsExactly("DYW-004", "KRZ-004", "KSI-003", "LMP-001");
         assertThat(
@@ -236,7 +191,7 @@ class SeedIT {
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out)).contains("Stock: 18 added, 1 already there");
+        assertThat(out).contains("Stock: 18 added, 1 already there");
         assertThat(
                         query(
                                 """
@@ -250,7 +205,7 @@ class SeedIT {
     void addsCompaniesAndPersonsAlsoFromAbroad() throws Exception {
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out)).contains("Customers: 12 added, 0 already there", "+ Biuro Plus");
+        assertThat(out).contains("Customers: 12 added, 0 already there", "+ Biuro Plus");
         assertThat(
                         query(
                                 """
@@ -279,9 +234,7 @@ class SeedIT {
     void addsOrdersInEveryStatusAndMovesTheirGoods() throws Exception {
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
-                .contains("Orders: 11 added, 0 already there")
-                .doesNotContain("skipped");
+        assertThat(out).contains("Orders: 11 added, 0 already there").doesNotContain("skipped");
         assertThat(
                         query(
                                 """
@@ -340,7 +293,7 @@ class SeedIT {
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
+        assertThat(out)
                 .contains(
                         "Orders: 8 added, 0 already there",
                         "- skipped: Order of Biuro Plus: no such active customer",
@@ -360,7 +313,7 @@ class SeedIT {
     void addsInvoicesInEveryStatusAndLeavesOrdersToInvoice() throws Exception {
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
+        assertThat(out)
                 .contains("Invoices: 20 added, 0 already there", "+ INV-", "+ Draft Biuro Plus")
                 .doesNotContain("skipped");
         assertThat(
@@ -442,7 +395,7 @@ class SeedIT {
     void addsSuppliersAlsoFromAbroadAndAnInactiveOne() throws Exception {
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out)).contains("Suppliers: 5 added, 0 already there", "+ Meble Podhale");
+        assertThat(out).contains("Suppliers: 5 added, 0 already there", "+ Meble Podhale");
         assertThat(query("select name, tax_id, city, active from app.supplier_list order by id"))
                 .containsExactly(
                         "Światło|PL0001000717|Katowice|t",
@@ -456,7 +409,7 @@ class SeedIT {
     void addsPurchasesInEveryStatusAndReceivesTheirGoods() throws Exception {
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
+        assertThat(out)
                 .contains("Purchases: 7 added, 0 already there", "+ PO-")
                 .doesNotContain("skipped");
         assertThat(
@@ -532,7 +485,7 @@ class SeedIT {
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
+        assertThat(out)
                 .contains(
                         "Orders: 10 added, 0 already there",
                         "- skipped: Order of Bürobedarf Nord GmbH: no exchange rate for today yet",
@@ -541,11 +494,10 @@ class SeedIT {
                         "Purchases: 6 added, 0 already there",
                         "- skipped: Purchase from Nordlicht Leuchten GmbH: no exchange rate for today yet");
 
-        saveRate();
-        out.reset();
+        database.saveRate();
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
+        assertThat(out)
                 .contains(
                         "Orders: 1 added, 10 already there",
                         "Invoices: 1 added, 19 already there",
@@ -592,7 +544,7 @@ class SeedIT {
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
+        assertThat(out)
                 .contains(
                         "Suppliers: 4 added, 1 already there",
                         "Purchases: 2 added, 0 already there",
@@ -670,7 +622,7 @@ class SeedIT {
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
+        assertThat(out)
                 .contains(
                         "Invoices: 19 added, 0 already there",
                         "- skipped: Invoice for Bürobedarf Nord GmbH: the VAT number is not valid today");
@@ -679,10 +631,9 @@ class SeedIT {
                 """
                 update app.customers set tax_number = '000000072' where tax_number = '000000071'
                 """);
-        out.reset();
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
+        assertThat(out)
                 .contains(
                         "- skipped: Invoice for Bürobedarf Nord GmbH: the VAT number has changed");
         assertThat(query("select from app.invoices")).hasSize(19);
@@ -699,11 +650,10 @@ class SeedIT {
                     '00000000-0000-7000-8000-000000000603', '00000000-0000-7000-8000-000000000503',
                     'PL', current_date, 'PLN', 0, 0, 0, '[]')
                 """);
-        out.reset();
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out))
+        assertThat(out)
                 .contains(
                         "Invoices: 0 added, 19 already there",
                         "- skipped: Invoice for Hotel Pod Łabędziem: no such order to invoice");
@@ -731,6 +681,26 @@ class SeedIT {
                                 where id = '00000000-0000-7000-8000-000000000703'
                                 """))
                 .containsExactly("Lingua Nova|Gdynia|0001000226");
+    }
+
+    @Test
+    void skipsAnInvoiceForAPersonAbroad() throws Exception {
+        // As in a database that was filled before there were any sample invoices.
+        execute("alter procedure app.invoice_create rename to invoice_create_later");
+        assertThat(run(settings())).isEqualTo(1);
+        execute(
+                """
+                alter procedure app.invoice_create_later rename to invoice_create;
+                update app.customers set kind = 'person', tax_country = null, tax_number = null
+                where name = 'Bureau Central SA'
+                """);
+
+        assertThat(run(settings())).isZero();
+
+        assertThat(out)
+                .contains(
+                        "Invoices: 19 added, 0 already there",
+                        "- skipped: Invoice for Bureau Central SA: no VAT rules for this customer abroad");
     }
 
     @Test
@@ -769,7 +739,7 @@ class SeedIT {
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out)).contains("Customers: 11 added, 1 already there");
+        assertThat(out).contains("Customers: 11 added, 1 already there");
         assertThat(query("select name from app.customers where tax_number = '0001000114'"))
                 .containsExactly("Mine");
     }
@@ -788,7 +758,7 @@ class SeedIT {
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out)).contains("Catalog: 28 added, 2 already there");
+        assertThat(out).contains("Catalog: 28 added, 2 already there");
         assertThat(
                         query(
                                 """
@@ -805,7 +775,7 @@ class SeedIT {
 
         assertThat(run(settings())).isEqualTo(1);
 
-        assertThat(text(err)).startsWith("The database refused: ");
+        assertThat(err).startsWith("The database refused: ");
         assertThat(query("select from app.categories")).isEmpty();
         assertThat(query("select from app.products")).isEmpty();
     }
@@ -820,7 +790,7 @@ class SeedIT {
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out)).contains("Accounts: 8 added, 1 already there");
+        assertThat(out).contains("Accounts: 9 added, 1 already there");
         assertThat(query("select name from app.accounts where lower(email) like 'ewa%'"))
                 .containsExactly("Mine");
     }
@@ -832,90 +802,61 @@ class SeedIT {
 
         assertThat(run(settings())).isEqualTo(1);
 
-        assertThat(text(err)).startsWith("The database refused: ");
+        assertThat(err).startsWith("The database refused: ");
         assertThat(query("select from app.accounts where kind = 'person'")).isEmpty();
     }
 
     @Test
     void saysThatTheApiHasToStartFirst() throws Exception {
-        try (var admin = connect("postgres");
-                var statement = admin.createStatement()) {
-            statement.execute("drop database erp with (force)");
-        }
-        createDatabase();
+        database = TestDatabase.withoutTables("erp");
 
         assertThat(run(settings())).isEqualTo(1);
 
-        assertThat(text(err)).contains("Start the API once");
+        assertThat(err).contains("Start the API once");
     }
 
     @Test
     void doesNotShowPasswords() throws Exception {
         run(settings());
-        var wrong = new HashMap<>(settings());
-        wrong.put("DB_APP_PASSWORD", "wrong-secret");
-        assertThat(run(wrong)).isEqualTo(1);
+        var printed = out + err;
+        var right = settings();
+        for (var place = 0; place < 3; place++) {
+            var passwords =
+                    new String[] {TestDatabase.SECRET, TestDatabase.SECRET, TestDatabase.SECRET};
+            passwords[place] = "wrong-secret";
+            var wrong =
+                    new Settings(
+                            right.databaseUrl(),
+                            passwords[0],
+                            passwords[1],
+                            passwords[2],
+                            TestDatabase.PASSWORD,
+                            right.passwordStrength(),
+                            false,
+                            right.today());
+            assertThat(run(wrong)).isEqualTo(1);
 
-        assertThat(text(err)).startsWith("Cannot connect to jdbc:postgresql://");
-        assertThat(text(out) + text(err)).doesNotContain(PASSWORD, SECRET, "wrong-secret", "$2a$");
+            assertThat(err).startsWith("Cannot connect to jdbc:postgresql://");
+            printed += out + err;
+        }
+        assertThat(printed)
+                .doesNotContain(TestDatabase.PASSWORD, TestDatabase.SECRET, "wrong-secret", "$2a$");
     }
 
-    private int run(Map<String, String> values) {
-        return SeedApplication.run(
-                () -> Settings.from(values),
-                new PrintStream(out, true, StandardCharsets.UTF_8),
-                new PrintStream(err, true, StandardCharsets.UTF_8));
+    /** Without the generated data, which would only take time here. */
+    private Settings settings() {
+        return database.settings(false, LocalDate.now(ExchangeRate.POLAND));
     }
 
-    private static String text(ByteArrayOutputStream stream) {
-        return stream.toString(StandardCharsets.UTF_8);
+    /** Returns the exit code and keeps what this run has printed. */
+    private int run(Settings settings) {
+        var run = SeedRun.of(settings);
+        out = run.output();
+        err = run.errors();
+        return run.exitCode();
     }
 
-    private static Map<String, String> settings() {
-        return Map.of(
-                "DB_HOST", POSTGRES.getHost(),
-                "DB_PORT", POSTGRES.getMappedPort(5432).toString(),
-                "DB_APP_PASSWORD", SECRET,
-                "DB_READER_PASSWORD", SECRET,
-                "ERP_SEED_PASSWORD", PASSWORD);
-    }
-
-    private static void createDatabase() throws IOException, InterruptedException {
-        var result =
-                POSTGRES.execInContainer(
-                        "env",
-                        "PGHOST=127.0.0.1",
-                        "PGUSER=postgres",
-                        "PGPASSWORD=" + SECRET,
-                        "DB_NAME=erp",
-                        "DB_OWNER_PASSWORD=" + SECRET,
-                        "DB_APP_PASSWORD=" + SECRET,
-                        "DB_READER_PASSWORD=" + SECRET,
-                        "bash",
-                        "/roles.sh");
-        assertThat(result.getExitCode()).as(result.getStderr()).isZero();
-    }
-
-    private static void migrate() {
-        Flyway.configure()
-                .dataSource(url("erp"), "erp_owner", SECRET)
-                .defaultSchema("migrations")
-                .locations(MIGRATIONS)
-                .load()
-                .migrate();
-    }
-
-    private static String url(String database) {
-        return "jdbc:postgresql://%s:%d/%s"
-                .formatted(POSTGRES.getHost(), POSTGRES.getMappedPort(5432), database);
-    }
-
-    /** The superuser prepares data and checks results behind the back of the program. */
-    private static Connection connect(String database) throws SQLException {
-        return DriverManager.getConnection(url(database), "postgres", SECRET);
-    }
-
-    private static List<String> everything() throws SQLException {
+    private List<String> everything() throws SQLException {
         return query(
                 """
                 select accounts::text from app.accounts
@@ -937,29 +878,11 @@ class SeedIT {
                 """);
     }
 
-    private static void execute(String sql) throws SQLException {
-        try (var admin = connect("erp");
-                var statement = admin.createStatement()) {
-            // Audit triggers need an author.
-            statement.execute("set erp.actor_id = '%s'".formatted(Database.SYSTEM));
-            statement.execute(sql);
-        }
+    private void execute(String sql) throws SQLException {
+        database.execute(sql);
     }
 
-    /** Each row as its values with a bar between them. */
-    private static List<String> query(String sql) throws SQLException {
-        try (var admin = connect("erp");
-                var statement = admin.createStatement();
-                var rows = statement.executeQuery(sql)) {
-            var found = new ArrayList<String>();
-            while (rows.next()) {
-                var values = new ArrayList<String>();
-                for (int i = 1; i <= rows.getMetaData().getColumnCount(); i++) {
-                    values.add(rows.getString(i));
-                }
-                found.add(String.join("|", values));
-            }
-            return found;
-        }
+    private List<String> query(String sql) throws SQLException {
+        return database.query(sql);
     }
 }

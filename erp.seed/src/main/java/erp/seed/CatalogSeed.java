@@ -2,12 +2,19 @@ package erp.seed;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Made-up goods: enough for a second page of the list, with every VAT category and status. */
-class CatalogSeed implements SeedStep {
+/**
+ * Made-up goods: enough for a second page of the list, with every VAT category and status.
+ *
+ * @param since when all of them appeared, or null when it is now
+ */
+record CatalogSeed(
+        String name, List<Category> categories, List<Product> products, OffsetDateTime since)
+        implements SeedStep {
 
     static final List<Category> CATEGORIES =
             List.of(
@@ -187,22 +194,17 @@ class CatalogSeed implements SeedStep {
     }
 
     @Override
-    public String name() {
-        return "Catalog";
-    }
-
-    @Override
     public Summary run(Database database) throws SQLException {
         var added = new ArrayList<String>();
         var existing = new ArrayList<String>();
-        for (var category : CATEGORIES) {
+        for (var category : categories) {
             add(database, category, added, existing);
         }
         return new Summary(added, existing);
     }
 
     /** With its products in one transaction, so a failure never leaves a category half filled. */
-    private static void add(
+    private void add(
             Database database, Category category, List<String> added, List<String> existing)
             throws SQLException {
         // By the identifier first, because somebody may have changed the name.
@@ -216,7 +218,7 @@ class CatalogSeed implements SeedStep {
                         category.name(),
                         category.id());
         var missing = new ArrayList<Product>();
-        for (var product : PRODUCTS) {
+        for (var product : products) {
             if (!product.categoryId().equals(category.id())) {
                 continue;
             }
@@ -228,19 +230,31 @@ class CatalogSeed implements SeedStep {
         }
         // The products go to the category that somebody else has created with this name.
         var categoryId = found.orElse(category.id());
-        database.write(procedures -> {
-            procedures.actAs(Database.SYSTEM);
-            if (found.isEmpty()) {
-                procedures.call("call app.category_create(?, ?)", categoryId, category.name());
-            }
-            for (var product : missing) {
-                create(procedures, product, categoryId);
-            }
-            // Last, because a new product needs an active category.
-            if (found.isEmpty() && !category.active()) {
-                procedures.call("call app.category_set_active(?, ?, false)", categoryId, 1L);
-            }
-        });
+        database.write(
+                since,
+                procedures -> {
+                    procedures.actAs(Database.SYSTEM);
+                    if (found.isEmpty()) {
+                        procedures.call(
+                                "call app.category_create(?, ?)", categoryId, category.name());
+                    }
+                    for (var product : missing) {
+                        create(procedures, product, categoryId);
+                    }
+                    // Last, because a new product needs an active category.
+                    if (found.isEmpty() && !category.active()) {
+                        procedures.call(
+                                "call app.category_set_active(?, ?, false)", categoryId, 1L);
+                    }
+                    if (since != null) {
+                        if (found.isEmpty()) {
+                            Past.moveRecord(procedures, "categories", categoryId, since);
+                        }
+                        for (var product : missing) {
+                            Past.moveRecord(procedures, "products", product.id(), since);
+                        }
+                    }
+                });
         (found.isEmpty() ? added : existing).add(category.name());
         missing.forEach(product -> added.add(product.sku() + " " + product.name()));
     }

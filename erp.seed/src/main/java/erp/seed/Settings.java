@@ -4,12 +4,31 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
-/** The same names as in the API, so both can use one file. */
-record Settings(String databaseUrl, String appPassword, String readerPassword, String password) {
+/**
+ * The same names as in the API, so both can use one file.
+ *
+ * @param passwordStrength cost of BCrypt; only tests set less than the API
+ * @param withMany also the hundreds of generated goods, companies and documents; only tests leave
+ *     them out, to be fast
+ * @param today the day of the run, from which the dates of the documents are counted
+ */
+record Settings(
+        String databaseUrl,
+        String appPassword,
+        String readerPassword,
+        String ownerPassword,
+        String password,
+        int passwordStrength,
+        boolean withMany,
+        LocalDate today) {
+
+    /** The same as in the API. */
+    private static final int PASSWORD_STRENGTH = 12;
 
     private static final int BCRYPT_BYTES = 72;
 
@@ -43,7 +62,11 @@ record Settings(String databaseUrl, String appPassword, String readerPassword, S
                                 values.getOrDefault("DB_NAME", "erp")),
                 required(values, "DB_APP_PASSWORD"),
                 required(values, "DB_READER_PASSWORD"),
-                password);
+                required(values, "DB_OWNER_PASSWORD"),
+                password,
+                PASSWORD_STRENGTH,
+                true,
+                LocalDate.now(ExchangeRate.POLAND));
     }
 
     private static String required(Map<String, String> values, String name) {

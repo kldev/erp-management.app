@@ -1,6 +1,7 @@
 package erp.seed;
 
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -8,8 +9,11 @@ import java.util.UUID;
 /**
  * Made-up companies and persons, also from abroad. The tax numbers only have a correct format. They
  * start with zeros, so that they do not look like real ones.
+ *
+ * @param since when all of them appeared, or null when it is now
  */
-class CustomersSeed implements SeedStep {
+record CustomersSeed(String name, List<Customer> customers, OffsetDateTime since)
+        implements SeedStep {
 
     static final List<Customer> CUSTOMERS =
             List.of(
@@ -164,23 +168,23 @@ class CustomersSeed implements SeedStep {
     }
 
     @Override
-    public String name() {
-        return "Customers";
-    }
-
-    @Override
     public Summary run(Database database) throws SQLException {
         var added = new ArrayList<String>();
         var existing = new ArrayList<String>();
-        for (var customer : CUSTOMERS) {
+        for (var customer : customers) {
             if (exists(database, customer)) {
                 existing.add(customer.name());
                 continue;
             }
-            database.write(procedures -> {
-                procedures.actAs(Database.SYSTEM);
-                create(procedures, customer);
-            });
+            database.write(
+                    since,
+                    procedures -> {
+                        procedures.actAs(Database.SYSTEM);
+                        create(procedures, customer);
+                        if (since != null) {
+                            Past.moveRecord(procedures, "customers", customer.id(), since);
+                        }
+                    });
             added.add(customer.name());
         }
         return new Summary(added, existing);

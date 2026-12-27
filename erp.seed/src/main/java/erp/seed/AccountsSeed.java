@@ -8,12 +8,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 /**
  * Made-up people: one for each role, one with two roles and one blocked. A large purchase has to be
- * approved by somebody else than its author, so two of them buy.
+ * approved by somebody else than its author, so two of them buy. Three sell, so that the report of
+ * orders by person has something to compare.
  */
 class AccountsSeed implements SeedStep {
-
-    /** The same cost as in the API. */
-    private static final int PASSWORD_STRENGTH = 12;
 
     /** The administrator goes first: blocking requires that an active one stays. */
     static final List<Person> PEOPLE =
@@ -26,7 +24,8 @@ class AccountsSeed implements SeedStep {
                     person(6, "Zofia Lis", "zofia.lis", State.TEMPORARY_PASSWORD, "hr"),
                     person(7, "Marek Dudek", "marek.dudek", State.READY, "sales", "finance"),
                     person(8, "Tomasz Gil", "tomasz.gil", State.BLOCKED, "warehouse"),
-                    person(9, "Adam Król", "adam.krol", State.READY, "purchasing"));
+                    person(9, "Adam Król", "adam.krol", State.READY, "purchasing"),
+                    person(10, "Kinga Maj", "kinga.maj", State.READY, "sales"));
 
     enum State {
         /** Can sign in with the common password at once. */
@@ -38,11 +37,19 @@ class AccountsSeed implements SeedStep {
 
     record Person(UUID id, String name, String email, State state, List<String> roles) {}
 
-    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(PASSWORD_STRENGTH);
+    private final BCryptPasswordEncoder encoder;
     private final String password;
 
-    AccountsSeed(String password) {
+    AccountsSeed(String password, int strength) {
         this.password = password;
+        this.encoder = new BCryptPasswordEncoder(strength);
+    }
+
+    static Person named(String name) {
+        return PEOPLE.stream()
+                .filter(person -> person.name().equals(name))
+                .findFirst()
+                .orElseThrow();
     }
 
     @Override

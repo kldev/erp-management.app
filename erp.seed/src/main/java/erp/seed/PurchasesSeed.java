@@ -2,24 +2,26 @@ package erp.seed;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
  * Purchases in every status, made by people and not by the system, because the rule about large
  * purchases is about people. Received goods come into stock the same way as in the API.
  */
-class PurchasesSeed implements SeedStep {
+record PurchasesSeed(String name, List<Purchase> purchases) implements SeedStep {
 
     /** The API recognizes a repeated request by it. No request can have this one. */
     private static final String NO_DIGEST = "0".repeat(64);
 
-    private static final AccountsSeed.Person JAN = person("Jan Bielecki");
-    private static final AccountsSeed.Person ADAM = person("Adam Król");
-    private static final AccountsSeed.Person OLGA = person("Olga Sowa");
+    static final AccountsSeed.Person JAN = AccountsSeed.named("Jan Bielecki");
+    static final AccountsSeed.Person ADAM = AccountsSeed.named("Adam Król");
+    private static final AccountsSeed.Person OLGA = AccountsSeed.named("Olga Sowa");
 
     static final List<Purchase> PURCHASES =
             List.of(
@@ -86,8 +88,14 @@ class PurchasesSeed implements SeedStep {
         CANCELLED
     }
 
-    /** The net amount is written down here, and a test counts it again. */
+    /** The net amount is written down above, and a test counts it again. */
     record Line(CatalogSeed.Product product, int quantity, BigDecimal unitCost, BigDecimal net) {
+
+        /** With the net amount counted the same way as in the API. */
+        static Line of(CatalogSeed.Product product, int quantity, BigDecimal unitCost) {
+            var net = unitCost.multiply(BigDecimal.valueOf(quantity));
+            return new Line(product, quantity, unitCost, net);
+        }
 
         /** Under the names that the procedure reads. No sample text needs escaping. */
         private String toJson() {
@@ -106,7 +114,10 @@ class PurchasesSeed implements SeedStep {
         }
     }
 
-    /** The approver is null when nobody has approved it. */
+    /**
+     * The approver is null when nobody has approved it. Rate and times are counted from the day of
+     * the run. They are null when all happens now, with the rate for today.
+     */
     record Purchase(
             UUID id,
             SuppliersSeed.Supplier supplier,
@@ -114,10 +125,12 @@ class PurchasesSeed implements SeedStep {
             AccountsSeed.Person approver,
             Status status,
             boolean inEuro,
-            List<Line> lines) {
+            List<Line> lines,
+            Function<LocalDate, ExchangeRate> rate,
+            Function<LocalDate, Past.Times> times) {
 
         Purchase boughtInEuro() {
-            return new Purchase(id, supplier, author, approver, status, true, lines);
+            return new Purchase(id, supplier, author, approver, status, true, lines, rate, times);
         }
 
         BigDecimal netTotal() {
@@ -126,32 +139,48 @@ class PurchasesSeed implements SeedStep {
     }
 
     @Override
-    public String name() {
-        return "Purchases";
-    }
-
-    @Override
     public Summary run(Database database) throws SQLException {
         var added = new ArrayList<String>();
         var existing = new ArrayList<String>();
         var skipped = new ArrayList<String>();
-        var today = ExchangeRate.today(database);
-        for (var purchase : PURCHASES) {
+        var rateForToday = ExchangeRate.today(database);
+        for (var purchase : purchases) {
             var supplier = purchase.supplier().name();
             if (database.exists(
                     "select from app.purchase_order_list where id = ?", purchase.id())) {
                 existing.add(supplier);
                 continue;
             }
-            var obstacle = obstacle(database, purchase, today.isPresent());
+            var rate =
+                    purchase.rate() == null
+                            ? rateForToday
+                            : Optional.of(purchase.rate().apply(database.today()));
+            var obstacle = obstacle(database, purchase, rate.isPresent());
             if (obstacle.isPresent()) {
                 skipped.add("Purchase from " + supplier + ": " + obstacle.get());
                 continue;
             }
-            database.write(procedures -> {
-                var rate = purchase.inEuro() ? today.orElseThrow() : null;
-                added.add(create(procedures, purchase, rate) + " " + supplier);
-            });
+            var times = purchase.times() == null ? null : purchase.times().apply(database.today());
+            database.write(
+                    times == null ? null : times.created(),
+                    procedures -> {
+                        var number =
+                                create(
+                                        procedures,
+                                        purchase,
+                                        purchase.inEuro() ? rate.orElseThrow() : null);
+                        if (times != null) {
+                            number =
+                                    Past.moveDocument(
+                                            procedures,
+                                            "purchase_orders",
+                                            "PO",
+                                            purchase.id(),
+                                            number,
+                                            times);
+                        }
+                        added.add(number + " " + supplier);
+                    });
         }
         return new Summary(added, existing, skipped);
     }
@@ -278,7 +307,9 @@ class PurchasesSeed implements SeedStep {
                 approver,
                 status,
                 false,
-                List.of(lines));
+                List.of(lines),
+                null,
+                null);
     }
 
     private static Line line(String sku, int quantity, String unitCost, String net) {
@@ -288,12 +319,5 @@ class PurchasesSeed implements SeedStep {
                         .findFirst()
                         .orElseThrow();
         return new Line(product, quantity, new BigDecimal(unitCost), new BigDecimal(net));
-    }
-
-    private static AccountsSeed.Person person(String name) {
-        return AccountsSeed.PEOPLE.stream()
-                .filter(other -> other.name().equals(name))
-                .findFirst()
-                .orElseThrow();
     }
 }

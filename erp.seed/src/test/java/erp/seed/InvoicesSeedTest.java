@@ -6,8 +6,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -15,9 +17,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** The procedures save what they get, so wrong sample data would stay in the database. */
 class InvoicesSeedTest {
 
+    private static final List<InvoicesSeed.Invoice> ALL =
+            Stream.concat(InvoicesSeed.INVOICES.stream(), ManyDocuments.INVOICES.stream()).toList();
+
     @Test
     void amountsAreCountedAsInTheApi() {
-        for (var invoice : InvoicesSeed.INVOICES) {
+        for (var invoice : ALL) {
             for (var line : invoice.lines()) {
                 var paid = new BigDecimal(100).subtract(line.discount()).movePointLeft(2);
                 assertThat(line.net())
@@ -40,7 +45,7 @@ class InvoicesSeedTest {
 
     @Test
     void invoicesFollowTheRulesOfTheApi() {
-        assertThat(InvoicesSeed.INVOICES)
+        assertThat(ALL)
                 .allSatisfy(invoice -> {
                     assertThat(invoice.customer().active()).isTrue();
                     if (invoice.order() != null) {
@@ -53,7 +58,7 @@ class InvoicesSeedTest {
                     }
                 });
         var active =
-                InvoicesSeed.INVOICES.stream()
+                ALL.stream()
                         .filter(invoice -> invoice.order() != null)
                         .filter(invoice -> invoice.status() != InvoicesSeed.Status.CANCELLED)
                         .collect(Collectors.groupingBy(invoice -> invoice.order().id()));

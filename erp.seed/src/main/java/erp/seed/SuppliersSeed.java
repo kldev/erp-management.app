@@ -1,12 +1,18 @@
 package erp.seed;
 
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Made-up companies that we buy from. Their tax numbers are like the ones of the customers. */
-class SuppliersSeed implements SeedStep {
+/**
+ * Made-up companies that we buy from. Their tax numbers are like the ones of the customers.
+ *
+ * @param since when all of them appeared, or null when it is now
+ */
+record SuppliersSeed(String name, List<Supplier> suppliers, OffsetDateTime since)
+        implements SeedStep {
 
     static final List<Supplier> SUPPLIERS =
             List.of(
@@ -82,23 +88,23 @@ class SuppliersSeed implements SeedStep {
     }
 
     @Override
-    public String name() {
-        return "Suppliers";
-    }
-
-    @Override
     public Summary run(Database database) throws SQLException {
         var added = new ArrayList<String>();
         var existing = new ArrayList<String>();
-        for (var supplier : SUPPLIERS) {
+        for (var supplier : suppliers) {
             if (exists(database, supplier)) {
                 existing.add(supplier.name());
                 continue;
             }
-            database.write(procedures -> {
-                procedures.actAs(Database.SYSTEM);
-                create(procedures, supplier);
-            });
+            database.write(
+                    since,
+                    procedures -> {
+                        procedures.actAs(Database.SYSTEM);
+                        create(procedures, supplier);
+                        if (since != null) {
+                            Past.moveRecord(procedures, "suppliers", supplier.id(), since);
+                        }
+                    });
             added.add(supplier.name());
         }
         return new Summary(added, existing);

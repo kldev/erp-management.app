@@ -15,14 +15,14 @@ record ExchangeRate(BigDecimal rate, String table, LocalDate publishedOn) {
     static final ZoneId POLAND = ZoneId.of("Europe/Warsaw");
     static final String MISSING = "no exchange rate for today yet, run again later";
 
-    /** For documents of today. The API may not have fetched it yet. */
+    /** For documents of the day of the run. The API may not have fetched it yet. */
     static Optional<ExchangeRate> today(Database database) throws SQLException {
         return database.findRow(
                         """
                         select rate, table_number, published_on from app.exchange_rate_list
                         where currency = 'EUR' and document_day = ?
                         """,
-                        LocalDate.now(POLAND))
+                        database.today())
                 .map(ExchangeRate::from);
     }
 

@@ -3,14 +3,16 @@ package erp.seed;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Orders in every status. Their goods leave the stock the same way as in the API. */
-class OrdersSeed implements SeedStep {
+record OrdersSeed(String name, List<Order> orders) implements SeedStep {
 
     /** The default one of the API. */
     private static final Address WAREHOUSE = new Address("Składowa 1", "30-002", "Kraków", "PL");
@@ -91,7 +93,7 @@ class OrdersSeed implements SeedStep {
 
     record Address(String street, String postalCode, String city, String country) {}
 
-    /** The net amount in PLN is written down here, and a test counts it again. */
+    /** The net amount in PLN is written down above, and a test counts it again. */
     record Line(
             CatalogSeed.Product product,
             int quantity,
@@ -99,15 +101,28 @@ class OrdersSeed implements SeedStep {
             BigDecimal discount,
             BigDecimal net) {
 
-        /** The price is converted first, the same way as in the API. */
-        private Line at(ExchangeRate rate) {
-            var price = rate.toEuro(unitPrice);
+        /** With the net amount counted the same way as in the API. */
+        static Line of(CatalogSeed.Product product, int quantity, BigDecimal discount) {
+            return of(product, quantity, product.price(), discount);
+        }
+
+        private static Line of(
+                CatalogSeed.Product product,
+                int quantity,
+                BigDecimal unitPrice,
+                BigDecimal discount) {
             var paid = new BigDecimal(100).subtract(discount).movePointLeft(2);
-            var amount =
-                    price.multiply(BigDecimal.valueOf(quantity))
+            var net =
+                    unitPrice
+                            .multiply(BigDecimal.valueOf(quantity))
                             .multiply(paid)
                             .setScale(2, RoundingMode.HALF_UP);
-            return new Line(product, quantity, price, discount, amount);
+            return new Line(product, quantity, unitPrice, discount, net);
+        }
+
+        /** The price is converted first, the same way as in the API. */
+        private Line at(ExchangeRate rate) {
+            return of(product, quantity, rate.toEuro(unitPrice), discount);
         }
 
         /** Under the names that the procedure reads. No sample text needs escaping. */
@@ -128,6 +143,10 @@ class OrdersSeed implements SeedStep {
         }
     }
 
+    /**
+     * The author has also done everything else with it. Times are counted from the day of the run,
+     * or are null when all happens now.
+     */
     record Order(
             UUID id,
             CustomersSeed.Customer customer,
@@ -135,25 +154,44 @@ class OrdersSeed implements SeedStep {
             Address address,
             Status status,
             boolean inEuro,
-            List<Line> lines) {
+            List<Line> lines,
+            UUID author,
+            Function<LocalDate, Past.Times> times) {
+
+        /** Made now by the system. Goes to the address of the customer. */
+        static Order of(UUID id, CustomersSeed.Customer customer, Status status, List<Line> lines) {
+            var address =
+                    new Address(
+                            customer.street(),
+                            customer.postalCode(),
+                            customer.city(),
+                            customer.country());
+            return new Order(
+                    id, customer, false, address, status, false, lines, Database.SYSTEM, null);
+        }
+
+        Order inThePast(UUID person, Function<LocalDate, Past.Times> when) {
+            return new Order(id, customer, pickup, address, status, inEuro, lines, person, when);
+        }
 
         Order pickedUp() {
-            return new Order(id, customer, true, WAREHOUSE, status, inEuro, lines);
+            return new Order(id, customer, true, WAREHOUSE, status, inEuro, lines, author, times);
         }
 
         Order deliveredTo(Address other) {
-            return new Order(id, customer, false, other, status, inEuro, lines);
+            return new Order(id, customer, false, other, status, inEuro, lines, author, times);
         }
 
         /** The amounts depend on the rate, so they are known only when it is. */
         Order soldInEuro() {
-            return new Order(id, customer, pickup, address, status, true, lines);
+            return new Order(id, customer, pickup, address, status, true, lines, author, times);
         }
 
         /** With all amounts in EUR. */
         Order at(ExchangeRate rate) {
             var converted = lines.stream().map(line -> line.at(rate)).toList();
-            return new Order(id, customer, pickup, address, status, inEuro, converted);
+            return new Order(
+                    id, customer, pickup, address, status, inEuro, converted, author, times);
         }
 
         BigDecimal netTotal() {
@@ -162,35 +200,41 @@ class OrdersSeed implements SeedStep {
     }
 
     @Override
-    public String name() {
-        return "Orders";
-    }
-
-    @Override
     public Summary run(Database database) throws SQLException {
         var added = new ArrayList<String>();
         var existing = new ArrayList<String>();
         var skipped = new ArrayList<String>();
-        var today = ExchangeRate.today(database);
-        for (var order : ORDERS) {
+        var rate = ExchangeRate.today(database);
+        for (var order : orders) {
             var customer = order.customer().name();
             if (database.exists("select from app.order_list where id = ?", order.id())) {
                 existing.add(customer);
                 continue;
             }
-            var obstacle = obstacle(database, order, today.isPresent());
+            var obstacle = obstacle(database, order, rate.isPresent());
             if (obstacle.isPresent()) {
                 skipped.add("Order of " + customer + ": " + obstacle.get());
                 continue;
             }
-            database.write(procedures -> {
-                procedures.actAs(Database.SYSTEM);
-                var number =
-                        order.inEuro()
-                                ? create(procedures, order.at(today.orElseThrow()), today.get())
-                                : create(procedures, order, null);
-                added.add(number + " " + customer);
-            });
+            var times = order.times() == null ? null : order.times().apply(database.today());
+            database.write(
+                    times == null ? null : times.created(),
+                    procedures -> {
+                        procedures.actAs(order.author());
+                        var number =
+                                order.inEuro()
+                                        ? create(
+                                                procedures,
+                                                order.at(rate.orElseThrow()),
+                                                rate.get())
+                                        : create(procedures, order, null);
+                        if (times != null) {
+                            number =
+                                    Past.moveDocument(
+                                            procedures, "orders", "SO", order.id(), number, times);
+                        }
+                        added.add(number + " " + customer);
+                    });
         }
         return new Summary(added, existing, skipped);
     }
@@ -271,27 +315,13 @@ class OrdersSeed implements SeedStep {
                 lines.stream().map(Line::quantity).toArray(Integer[]::new));
     }
 
-    /** Goes to the address of the customer. */
     private static Order order(int number, String customerName, Status status, Line... lines) {
         var customer =
                 CustomersSeed.CUSTOMERS.stream()
                         .filter(other -> other.name().equals(customerName))
                         .findFirst()
                         .orElseThrow();
-        var address =
-                new Address(
-                        customer.street(),
-                        customer.postalCode(),
-                        customer.city(),
-                        customer.country());
-        return new Order(
-                CatalogSeed.id(600 + number),
-                customer,
-                false,
-                address,
-                status,
-                false,
-                List.of(lines));
+        return Order.of(CatalogSeed.id(600 + number), customer, status, List.of(lines));
     }
 
     private static Line line(String sku, int quantity, String discount, String net) {

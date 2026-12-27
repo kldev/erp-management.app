@@ -2,7 +2,9 @@ package erp.seed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** The procedures do not check formats, and the API would refuse to save a wrong customer again. */
@@ -12,9 +14,13 @@ class CustomersSeedTest {
             Map.of("PL", "000[0-9]{7}", "DE", "000[0-9]{6}", "BE", "000[0-9]{7}");
     private static final int[] WEIGHTS = {6, 5, 7, 2, 3, 4, 5, 6, 7};
 
+    private static final List<CustomersSeed.Customer> ALL =
+            Stream.concat(CustomersSeed.CUSTOMERS.stream(), ManyCompanies.CUSTOMERS.stream())
+                    .toList();
+
     @Test
     void taxNumbersHaveACorrectFormat() {
-        for (var customer : CustomersSeed.CUSTOMERS) {
+        for (var customer : ALL) {
             if (customer.taxNumber() == null) {
                 continue;
             }
@@ -31,7 +37,7 @@ class CustomersSeedTest {
 
     @Test
     void contactsAndPostalCodesHaveACorrectFormat() {
-        assertThat(CustomersSeed.CUSTOMERS)
+        assertThat(ALL)
                 .allSatisfy(customer -> {
                     assertThat(customer.email()).matches("|[a-z.]+@([a-z]+\\.)?example\\.com");
                     assertThat(customer.phone()).matches("[0-9 +]{0,30}");

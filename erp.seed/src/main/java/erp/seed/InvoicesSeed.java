@@ -11,13 +11,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /** Invoices in every status. Three of the sample orders stay without one. */
-class InvoicesSeed implements SeedStep {
+record InvoicesSeed(String name, List<Invoice> invoices) implements SeedStep {
 
     private static final int DAYS_TO_PAY = 14;
+    private static final UnaryOperator<LocalDate> TODAY = today -> today;
 
     /** In percent. A test compares them with the rates in the database. */
     static final Map<String, BigDecimal> VAT_RATES =
@@ -200,7 +203,7 @@ class InvoicesSeed implements SeedStep {
         CANCELLED
     }
 
-    /** Net and VAT are written down here, and a test counts them again. Only goods have a SKU. */
+    /** Net and VAT are written down above, and a test counts them again. Only goods have a SKU. */
     record Line(
             String sku,
             String name,
@@ -215,6 +218,20 @@ class InvoicesSeed implements SeedStep {
         /** Goods for a company in another EU country have 0%, whatever their category. */
         BigDecimal vatRate() {
             return toEu ? BigDecimal.ZERO : VAT_RATES.get(vatCategory);
+        }
+
+        private static Line of(OrdersSeed.Line sold, BigDecimal vat) {
+            var product = sold.product();
+            return new Line(
+                    product.sku(),
+                    product.name(),
+                    product.vatCategory(),
+                    sold.quantity(),
+                    sold.unitPrice(),
+                    sold.discount(),
+                    sold.net(),
+                    vat,
+                    false);
         }
 
         private Line withoutVat() {
@@ -253,42 +270,49 @@ class InvoicesSeed implements SeedStep {
         }
     }
 
-    /** How long ago an invoice was issued: a day of an earlier month, or some days. */
-    record Age(int months, int dayOfMonth, int days) {
-
-        static final Age TODAY = new Age(0, 0, 0);
-
-        LocalDate before(LocalDate today) {
-            return months > 0
-                    ? today.minusMonths(months).withDayOfMonth(dayOfMonth)
-                    : today.minusDays(days);
-        }
-    }
-
-    /** Without an order it is for services. */
+    /**
+     * Without an order it is for services. The day of issue and the times are counted from the day
+     * of the run. Times are null when all happens now, whatever the day of issue is.
+     */
     record Invoice(
             UUID id,
             OrdersSeed.Order order,
             CustomersSeed.Customer customer,
             Status status,
-            Age age,
+            UnaryOperator<LocalDate> issued,
+            Function<LocalDate, Past.Times> times,
             List<Line> lines) {
 
+        /** For the whole order, with the VAT counted the same way as in the API. */
+        static Invoice of(UUID id, OrdersSeed.Order order, Status status) {
+            var lines =
+                    order.lines().stream()
+                            .map(line ->
+                                    Line.of(line, BigDecimal.ZERO)
+                                            .with(line.unitPrice(), line.net()))
+                            .toList();
+            return new Invoice(id, order, order.customer(), status, TODAY, null, lines);
+        }
+
+        Invoice inThePast(UnaryOperator<LocalDate> day, Function<LocalDate, Past.Times> when) {
+            return new Invoice(id, order, customer, status, day, when, lines);
+        }
+
         Invoice issuedDaysAgo(int days) {
-            return new Invoice(id, order, customer, status, new Age(0, 0, days), lines);
+            return inThePast(today -> today.minusDays(days), null);
         }
 
         Invoice issuedMonthsAgo(int months, int dayOfMonth) {
-            return new Invoice(id, order, customer, status, new Age(months, dayOfMonth, 0), lines);
+            return inThePast(today -> today.minusMonths(months).withDayOfMonth(dayOfMonth), null);
         }
 
         LocalDate issuedOn(LocalDate today) {
-            return age.before(today);
+            return issued.apply(today);
         }
 
         Invoice withoutVat() {
             var exempt = lines.stream().map(Line::withoutVat).toList();
-            return new Invoice(id, order, customer, status, age, exempt);
+            return new Invoice(id, order, customer, status, issued, times, exempt);
         }
 
         /** It may be sent only with a valid VAT number of the buyer. */
@@ -324,7 +348,7 @@ class InvoicesSeed implements SeedStep {
                             .mapToObj(i ->
                                     lines.get(i).with(sold.get(i).unitPrice(), sold.get(i).net()))
                             .toList();
-            return new Invoice(id, order, customer, status, age, converted);
+            return new Invoice(id, order, customer, status, issued, times, converted);
         }
 
         private String linesAsJson(ExchangeRate rate) {
@@ -335,13 +359,8 @@ class InvoicesSeed implements SeedStep {
     }
 
     @Override
-    public String name() {
-        return "Invoices";
-    }
-
-    @Override
     public Summary run(Database database) throws SQLException {
-        var today = LocalDate.now(ExchangeRate.POLAND);
+        var today = database.today();
         var added = new ArrayList<String>();
         var existing = new ArrayList<String>();
         var skipped = new ArrayList<String>();
@@ -379,18 +398,24 @@ class InvoicesSeed implements SeedStep {
                             ? invoice.at(ExchangeRate.ofOrder(database, invoice.order().id()))
                             : invoice;
             var ownRate = invoice.inEuro() ? rate.orElseThrow() : null;
-            database.write(procedures -> {
-                procedures.actAs(Database.SYSTEM);
-                create(procedures, priced, orderVersion, buyer, today, ownRate);
-            });
+            var times = invoice.times() == null ? null : invoice.times().apply(today);
+            database.write(
+                    times == null ? null : times.created(),
+                    procedures -> {
+                        procedures.actAs(Database.SYSTEM);
+                        create(procedures, priced, orderVersion, buyer, today, ownRate);
+                        if (times != null) {
+                            Past.move(procedures, "invoices", invoice.id(), times);
+                        }
+                    });
             added.add(numberOf(database, invoice) + " " + customer);
         }
         return new Summary(added, existing, skipped);
     }
 
     /** So that numbers grow together with dates. */
-    private static List<Invoice> fromTheOldest(LocalDate today) {
-        return INVOICES.stream()
+    private List<Invoice> fromTheOldest(LocalDate today) {
+        return invoices.stream()
                 .sorted(Comparator.comparing(invoice -> invoice.issuedOn(today)))
                 .toList();
     }
@@ -421,6 +446,13 @@ class InvoicesSeed implements SeedStep {
             if (obstacle.isPresent()) {
                 return obstacle;
             }
+        }
+        // Goods for a person in another country need rules that the API does not have yet.
+        if (!invoice.deliveryCountry().equals("PL")
+                && !database.exists(
+                        "select from app.customer_list where id = ? and kind = 'company'",
+                        invoice.customer().id())) {
+            return Optional.of("no VAT rules for this customer abroad");
         }
         return invoice.inEuro() && !hasRate ? Optional.of(ExchangeRate.MISSING) : Optional.empty();
     }
@@ -534,28 +566,12 @@ class InvoicesSeed implements SeedStep {
         if (order.lines().size() != vat.length) {
             throw new IllegalArgumentException("One VAT amount for each line of the order");
         }
-        var lines = new ArrayList<Line>();
-        for (var line : order.lines()) {
-            var product = line.product();
-            lines.add(
-                    new Line(
-                            product.sku(),
-                            product.name(),
-                            product.vatCategory(),
-                            line.quantity(),
-                            product.price(),
-                            line.discount(),
-                            line.net(),
-                            new BigDecimal(vat[lines.size()]),
-                            false));
-        }
+        var lines =
+                IntStream.range(0, vat.length)
+                        .mapToObj(i -> Line.of(order.lines().get(i), new BigDecimal(vat[i])))
+                        .toList();
         return new Invoice(
-                CatalogSeed.id(700 + number),
-                order,
-                order.customer(),
-                status,
-                Age.TODAY,
-                List.copyOf(lines));
+                CatalogSeed.id(700 + number), order, order.customer(), status, TODAY, null, lines);
     }
 
     private static Invoice service(int number, String customerName, Status status, Line... lines) {
@@ -565,7 +581,7 @@ class InvoicesSeed implements SeedStep {
                         .findFirst()
                         .orElseThrow();
         return new Invoice(
-                CatalogSeed.id(700 + number), null, customer, status, Age.TODAY, List.of(lines));
+                CatalogSeed.id(700 + number), null, customer, status, TODAY, null, List.of(lines));
     }
 
     private static Line line(

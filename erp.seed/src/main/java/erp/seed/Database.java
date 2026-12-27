@@ -4,12 +4,16 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
  * The same two users as in the API: one may only read views, the other may only call procedures. So
- * the program cannot do anything that the API could not.
+ * the program cannot do anything that the API could not. The third one owns the tables, and only
+ * what is moved into the past needs it.
  */
 class Database implements AutoCloseable {
 
@@ -21,29 +25,43 @@ class Database implements AutoCloseable {
 
     private final Connection reader;
     private final Connection writer;
+    private final Connection owner;
+    private final LocalDate today;
 
-    private Database(Connection reader, Connection writer) {
+    private Database(Connection reader, Connection writer, Connection owner, LocalDate today) {
         this.reader = reader;
         this.writer = writer;
+        this.owner = owner;
+        this.today = today;
     }
 
     static Database open(Settings settings) {
+        var opened = new ArrayList<Connection>();
         try {
             var url = settings.databaseUrl();
-            var reader = DriverManager.getConnection(url, "erp_reader", settings.readerPassword());
-            try {
-                var writer = DriverManager.getConnection(url, "erp_app", settings.appPassword());
-                writer.setAutoCommit(false);
-                return new Database(reader, writer);
-            } catch (SQLException e) {
-                reader.close();
-                throw e;
-            }
+            opened.add(DriverManager.getConnection(url, "erp_reader", settings.readerPassword()));
+            opened.add(DriverManager.getConnection(url, "erp_app", settings.appPassword()));
+            opened.add(DriverManager.getConnection(url, "erp_owner", settings.ownerPassword()));
+            opened.get(1).setAutoCommit(false);
+            opened.get(2).setAutoCommit(false);
+            return new Database(opened.get(0), opened.get(1), opened.get(2), settings.today());
         } catch (SQLException e) {
+            for (var connection : opened) {
+                try (connection) {
+                    // Only closes it.
+                } catch (SQLException again) {
+                    e.addSuppressed(again);
+                }
+            }
             throw new SeedException(
                     "Cannot connect to %s: %s".formatted(settings.databaseUrl(), e.getMessage()),
                     e);
         }
+    }
+
+    /** The day of the run in Poland. */
+    LocalDate today() {
+        return today;
     }
 
     /** Whether the query on a view returns any row. */
@@ -97,11 +115,23 @@ class Database implements AutoCloseable {
 
     /** All the calls succeed together or none of them does. */
     void write(Work work) throws SQLException {
+        write(writer, work);
+    }
+
+    /**
+     * With the rights of the owner only when the work moves something to this time in the past.
+     * Null means that it does not.
+     */
+    void write(OffsetDateTime past, Work work) throws SQLException {
+        write(past == null ? writer : owner, work);
+    }
+
+    private static void write(Connection connection, Work work) throws SQLException {
         try {
-            work.run(new Procedures(writer));
-            writer.commit();
+            work.run(new Procedures(connection));
+            connection.commit();
         } catch (SQLException | RuntimeException e) {
-            writer.rollback();
+            connection.rollback();
             throw e;
         }
     }
@@ -113,8 +143,9 @@ class Database implements AutoCloseable {
     @Override
     public void close() throws SQLException {
         try (reader;
-                writer) {
-            // Closes both, also when the first one fails.
+                writer;
+                owner) {
+            // Closes all, also when one of them fails.
         }
     }
 }

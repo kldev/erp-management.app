@@ -6,15 +6,20 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** The procedures save what they get, so wrong sample data would stay in the database. */
 class OrdersSeedTest {
 
+    private static final List<OrdersSeed.Order> ALL =
+            Stream.concat(OrdersSeed.ORDERS.stream(), ManyDocuments.ORDERS.stream()).toList();
+
     @Test
     void amountsAreCountedAsInTheApi() {
-        for (var order : OrdersSeed.ORDERS) {
+        for (var order : ALL) {
             for (var line : order.lines()) {
                 var paid = new BigDecimal(100).subtract(line.discount()).movePointLeft(2);
                 assertThat(line.net())
@@ -46,7 +51,7 @@ class OrdersSeedTest {
 
     @Test
     void ordersFollowTheRulesOfTheApi() {
-        assertThat(OrdersSeed.ORDERS)
+        assertThat(ALL)
                 .allSatisfy(order -> {
                     assertThat(order.customer().active()).isTrue();
                     // Goods go abroad only to a company.
@@ -64,7 +69,8 @@ class OrdersSeedTest {
     void theOpeningStockIsEnoughForAllOrdersAtOnce() {
         var left = new HashMap<UUID, Integer>();
         StockSeed.ITEMS.forEach(item -> left.put(item.productId(), item.pieces()));
-        for (var order : OrdersSeed.ORDERS) {
+        ManyDocuments.STOCK.forEach(item -> left.put(item.productId(), item.pieces()));
+        for (var order : ALL) {
             for (var line : order.lines()) {
                 assertThat(left.merge(line.product().id(), -line.quantity(), Integer::sum))
                         .as(line.product().sku())

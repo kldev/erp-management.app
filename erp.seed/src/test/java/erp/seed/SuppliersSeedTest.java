@@ -2,14 +2,20 @@ package erp.seed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** The procedures do not check formats, and the API would refuse to save a wrong supplier again. */
 class SuppliersSeedTest {
 
+    private static final List<SuppliersSeed.Supplier> ALL =
+            Stream.concat(SuppliersSeed.SUPPLIERS.stream(), ManyCompanies.SUPPLIERS.stream())
+                    .toList();
+
     @Test
     void theDataHasACorrectFormat() {
-        assertThat(SuppliersSeed.SUPPLIERS)
+        assertThat(ALL)
                 .allSatisfy(supplier -> {
                     var polish = supplier.country().equals("PL");
                     assertThat(supplier.taxNumber())
