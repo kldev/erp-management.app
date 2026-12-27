@@ -5,6 +5,13 @@ This runs the code from the sources, to change it. To only see the system, use t
 You need Docker. The commands are for PowerShell 7. A change in the front end shows at once.
 
 ```powershell
+./start.ps1                           # creates infrastructure/.env if it is missing, then starts everything
+./start.ps1 -Seed                     # sample data; safe to run again
+```
+
+In bash: `./start.sh` and `./start.sh --seed`. These two scripts only call the ones in `infrastructure`, which do the same step by step:
+
+```powershell
 ./infrastructure/start.ps1 -InitEnv   # once: creates infrastructure/.env with local passwords
 ./infrastructure/start.ps1 -Dev       # the database, the API and the front end; the first start downloads what it needs
 ./infrastructure/start.ps1 -Seed      # sample people for each role, customers, suppliers, products with stock, orders, invoices, and purchases; safe to run again
@@ -16,8 +23,11 @@ for you. Use `localhost`, not `127.0.0.1`: the API accepts changes only from thi
 The sample people have the same password, unless `ERP_SEED_PASSWORD` says otherwise: `piotr.wrona@example.com` works in sales,
 `ewa.nowak@example.com` in finance, and `zofia.lis@example.com` has to change the password first. The administrator sees all of
 them under Accounts. A separate program, [`erp.seed`](erp.seed), adds them through the same procedures as the API, on behalf of
-a system account that nobody can sign in to. Only the purchases are made by the sample people, because a large one needs
-somebody else than its author to approve it. All sample data is made up, also the tax numbers, which only have
+a system account that nobody can sign in to. The purchases are made by the sample people, because a large one needs
+somebody else than its author to approve it, and the generated orders by three people from sales. Altogether there are 500
+products, 50 suppliers, 52 customers, over 300 orders, 280 invoices and 120 purchases. The program generates most of them, the
+same ones each time, from the twelve months before the run. The procedures always use the clock, so the program moves each
+document into the past as the owner of the tables, right after creating it. All sample data is made up, also the tax numbers, which only have
 a correct format. One sale goes to a company in Berlin without VAT and still needs its evidence, and one to a company in
 Brussels, whose number is not valid. Three of the documents are in EUR. When the API has no exchange rate for today yet, they are
 skipped, and the next run adds them.
@@ -28,6 +38,17 @@ The first start creates this administrator. The credentials are for local work o
 In bash use `./infrastructure/start.sh` with `--init-env`, `--dev`, `--seed` and `--perf`. Both scripts can also show the state
 and the logs, stop everything or remove it with all data: see `Get-Help ./infrastructure/start.ps1 -Full` or
 `./infrastructure/start.sh --help`.
+
+## Traces and metrics
+
+`./infrastructure/start.ps1 -Dev -Telemetry`, or `--dev --telemetry` in bash, also starts a panel at <http://localhost:3080>. It
+shows what each request waited for, with every call of the database, and how long the requests take. The panel keeps the data in
+memory, and the next `-Dev` without the option removes it. The demo has the same option and shows the panel at
+<http://localhost:3280>.
+
+An API started in another way sends the same to any receiver of OpenTelemetry over HTTP, with `SPRING_PROFILES_ACTIVE=telemetry`
+and the address in `TELEMETRY_URL`. No passwords, session keys, e-mails or values of queries are sent, and an error is only a name
+of its kind.
 
 ## Without containers for the code
 

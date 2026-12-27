@@ -21,6 +21,10 @@ Measured on 2026-12-22 on an AMD Ryzen 7 9700X, for 60 seconds each, with k6 on 
 | **The same goods**: 100 sellers order the same five products at once | 10,676 orders accepted and 11,247 refused, because the goods had run out. 95% of the accepted ones within 5 ms. The stock was never below zero and equal to its movements |
 | **Too many**: 1000 requests a second more join an ordinary day for 18 seconds | What does not fit gets 503 at once, within 11 ms. Afterwards everything is as fast as before, without a restart |
 
+These numbers are from before the value of the stock came to the home page of finance and the administrator. It adds up all the
+products on each visit, about 0.4 s with 500,000 of them. A later run of 30 seconds with the scenario `reads` had 95% of reads
+within 180 ms.
+
 After each measurement a query checks the data: the stock, the numbers of documents and the invoices of each order.
 
 ## Connections and threads
@@ -43,8 +47,12 @@ not make a busy database faster.
 ```powershell
 ./showcase/start.ps1 -Clean           # REMOVES the data of the demo, because a measurement needs the large database
 ./showcase/start.ps1 -Perf            # about a minute, when the images are ready
-./erp.load/run.ps1                    # an ordinary day; same-goods and too-many are the other scenarios
+./erp.load/run.ps1 -Save              # once
+./erp.load/run.ps1                    # an ordinary day; reads, same-goods and too-many are the other scenarios
 ```
 
+`-Save` keeps a copy of the database and `-Restore` goes back to it, so that each measurement starts from the same data. The
+scenario `reads` is the same day, but nobody saves anything.
+
 `DB_READ_POOL_SIZE`, `DB_WRITE_POOL_SIZE` and `VIRTUAL_THREADS`, set as environment variables before `start.ps1 -Perf`, change the settings
-compared above. In bash use `start.sh` with `--clean` and `--perf`, and `run.sh`.
+compared above, and `ERP_REQUESTS_AT_ONCE` changes the limit of requests. In bash use `start.sh` with `--clean` and `--perf`, and `run.sh` with `--save` and `--restore`.

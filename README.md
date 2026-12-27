@@ -3,7 +3,7 @@
 **Reads go through views, writes go through procedures, and PostgreSQL itself keeps them apart.**
 
 A small ERP (purchasing, stock, sales, invoices) that shows this idea on a whole application and not on one table. It has
-23 views, 60 procedures and two connection pools, each with its own database user. One user may only `SELECT` from views, and the
+31 views, 62 procedures and two connection pools, each with its own database user. One user may only `SELECT` from views, and the
 other may only `EXECUTE` procedures. Neither of them can touch a table.
 
 ![Java 25](https://img.shields.io/badge/Java-25-437291)
@@ -68,7 +68,7 @@ What it gives:
 - **An injected query can do much less.** The user for reading cannot write anything, and the one for writing can only call
   procedures, with their checks.
 - **Every change has an author.** The person is set for the transaction, and a procedure fails without one. Triggers record who
-  changed what, from which value to which.
+  changed what, from which value to which, and the administrator [sees it on a screen](screenshots/changes.png).
 - **Each side has its own limits.** A query may take 10 seconds, a write 5, and waiting for a lock 2. The two pools are sized
   separately.
 
@@ -82,8 +82,8 @@ Users, privileges and `security definer` in detail: [database users](infrastruct
 |---|---|
 | <img src="screenshots/movements.png" alt="Product page with the stock and the list of its movements" /> | <img src="screenshots/new-order.png" alt="New order in EUR with a line marked as out of stock" /> |
 | **One procedure writes both** the stock and its movement, so they always add up. A trigger refuses to change a movement, even for the owner of the tables. | **The preview only reads.** The server counts the prices with the same domain code as when saving. The stock here is a hint. The procedure decides, with the rows locked in the same order for everybody. |
-| <img src="screenshots/invoice-eu.png" alt="Sent invoice with a number, 0% VAT and missing evidence of export" /> | <img src="screenshots/home.png" alt="Home page with tiles that count what waits" /> |
-| **The number is given in the transaction that sends the invoice**, so a failed one leaves no gap. Later a trigger lets only the status change. | **Nine numbers from views.** The products low on stock come from a small table kept by triggers, so 500,000 products are not counted on each visit. |
+| <img src="screenshots/invoice-eu.png" alt="Sent invoice with a number, 0% VAT and missing evidence of export" /> | <img src="screenshots/home.png" alt="Home page with colored tiles that count what waits and show the main amounts" /> |
+| **The number is given in the transaction that sends the invoice**, so a failed one leaves no gap. Later a trigger lets only the status change. | **Eleven numbers from views.** The products low on stock come from a small table kept by triggers, so 500,000 products are not counted on each visit. |
 
 [All screens, the flow of documents and the business rules](screenshots/README.md)
 
@@ -100,7 +100,8 @@ You need only Docker. One command builds the images and starts everything with s
 ```
 
 Open <http://localhost:3200> and sign in as `admin@local.io` with the password `erp512`. Running it again changes nothing in the
-data. `-Clean`, or `--clean` in bash, removes the demo together with its data. It is a demo for one computer, with passwords that
+data. With `-Telemetry`, or `--telemetry` in bash, a panel at <http://localhost:3280> shows what each request waited for.
+`-Clean`, or `--clean`, removes the demo together with its data. It is a demo for one computer, with passwords that
 everybody knows, and not a setup for a company.
 
 ## Checked, not promised
@@ -112,9 +113,9 @@ everybody knows, and not a setup for a company.
 - **Races**: twenty people take the last ten pieces at once. Ten get them, ten are refused, and the stock is zero.
 - **The checks themselves** also run on deliberately broken code, so a check that finds nothing fails.
 - **Load**: 100 made-up people on a database with 100,000 invoices, in containers with fixed limits. 95% of reads within 62 ms and
-  of writes within 7 ms. Pools of 5 and 5 connections did more work than 20 and 10: [measurements](erp.load/README.md).
+  of writes within 7 ms, measured before the home page showed the value of the stock. Pools of 5 and 5 connections did more work than 20 and 10: [measurements](erp.load/README.md).
 
-About 1,600 tests of the API, on a real PostgreSQL where they need one, and 386 in a browser.
+About 1,650 tests of the API, on a real PostgreSQL where they need one, and 447 in a browser.
 
 ## Stack
 
@@ -131,7 +132,7 @@ About 1,600 tests of the API, on a real PostgreSQL where they need one, and 386 
 |---|---|
 | [Database users](infrastructure/postgres/README.md) | the three users, their privileges and `security definer` |
 | [Measurements](erp.load/README.md) | k6 scenarios, results, sizes of pools, virtual and platform threads |
-| [What the system does](screenshots/README.md) | the flow, the rules and 20 screens |
+| [What the system does](screenshots/README.md) | the flow, the rules and 25 screens |
 | [Development](DEVELOPMENT.md) | running from the sources, a large database, outside services, tests |
 
 The code: [`erp.api`](erp.api) is the application with its [migrations](erp.api/src/main/resources/db/migration),

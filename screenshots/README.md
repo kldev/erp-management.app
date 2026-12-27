@@ -39,8 +39,8 @@ All the data on them is made up.
 
 | | |
 |---|---|
-| <img src="sign-in.jpg" alt="Sign-in page with a picture of a warehouse" /> | <img src="home.png" alt="Home page with tiles that count what waits, and the menu at the side" /> |
-| **Sign-in**: every refusal has the same text, so it does not say which accounts exist. | **Home**: each number leads to the list it counts. The tiles and the menu show only what the roles of this person allow. |
+| <img src="sign-in.jpg" alt="Sign-in page with a picture of a warehouse" /> | <img src="home.png" alt="Home page with colored tiles that count what waits and show the main amounts, and the menu at the side" /> |
+| **Sign-in**: every refusal has the same text, so it does not say which accounts exist. | **Home**: each number leads to the list it counts, and each amount to its report. The color says which part of the company it is. The tiles and the menu show only what the roles of this person allow. |
 | <img src="accounts.png" alt="List of accounts with filters above it" /> | <img src="account.png" alt="Account page with details, roles, access and signing in" /> |
 | **Accounts**: search, filters and the page are in the address, so a link shows the same list. | **Account**: each part saves on its own. When somebody else has changed it first, nothing typed is lost. |
 | <img src="products.png" alt="List of products with filters above it" /> | <img src="product.png" alt="Product page with details and status" /> |
@@ -57,5 +57,11 @@ All the data on them is made up.
 | **Invoices**: a draft has no number yet, and an overdue invoice is marked with a word, not only a colour. | **Invoice**: VAT is rounded on each line, and the totals are sums of the lines. In EUR the VAT is also in PLN. Once sent, only the status can change. |
 | <img src="invoice-eu-draft.png" alt="Draft invoice for a company in Belgium, whose EU VAT number is not valid, with Polish VAT" /> | <img src="invoice-eu.png" alt="Sent invoice for a company in Germany with 0% VAT and a warning that evidence of export is missing" /> |
 | **Draft for the EU**: the VAT number is checked in the background, and the page shows with which VAT the invoice will be sent. | **Sale to the EU**: with a valid number the goods have 0% VAT, and the page reminds that a document must prove they left Poland. |
-| <img src="sales-report.png" alt="Report of the sales in two months, with bars, the largest customers and the largest products" /> | <img src="receivables.png" alt="Report of the receivables by the days after the due date, with a row for each customer" /> |
+| <img src="sales-report.png" alt="Report of the sales of a year by month, with bars, the largest customers and the largest products" /> | <img src="receivables.png" alt="Report of the receivables by the days after the due date, with a row for each customer" /> |
 | **Sales report**: both tables always add up to the net sales, and an invoice in EUR counts at its own exchange rate. The period is in the address. | **Receivables**: who has to pay and how late, starting with the largest overdue amount. |
+| <img src="sales-growth.png" alt="Report of the net sales of each month with the change from the month before" /> | <img src="orders-by-person.png" alt="Report with a bar for each week, for all orders and for each person" /> |
+| **Sales growth**: each month next to the one before, in PLN and in percent. The current month says that it is not over yet. | **Orders by person**: who added how many orders, week by week, without the cancelled ones. |
+| <img src="idle-stock.png" alt="Report of the goods that nobody has bought for 90 days, with their value" /> | <img src="changes.png" alt="List of changes with the person, the record and the values before and after, with filters above it" /> |
+| **Idle stock**: built only when somebody asks for it, and saved for everybody. The page says when it was built and by whom. | **Changes**: who changed what, from which value to which. Triggers write it, so no operation can forget about it. Each card leads to the history of its record. |
+| <img src="sign-ins.png" alt="List of sign-ins with their times and the state of each session" /> | |
+| **Sign-ins**: whose session still works, was ended or has expired. The page says that failed attempts are not recorded. | |
