@@ -131,6 +131,7 @@ About 1,650 tests of the API, on a real PostgreSQL where they need one, and 447 
 | Page | What is in it |
 |---|---|
 | [Database users](infrastructure/postgres/README.md) | the three users, their privileges and `security definer` |
+| [Reports](REPORTS.md) | the seven reports, how they are counted, and the one that is built on demand |
 | [Measurements](erp.load/README.md) | k6 scenarios, results, sizes of pools, virtual and platform threads |
 | [What the system does](screenshots/README.md) | the flow, the rules and 25 screens |
 | [Development](DEVELOPMENT.md) | running from the sources, a large database, outside services, tests |
