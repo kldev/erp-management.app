@@ -42,7 +42,9 @@ class PerfIT {
             )
         }
         assertThat(tables).hasSizeGreaterThan(20)
-        assertThat(tables.filter { numbers("select count(*) from $it").single() == 0L }).isEmpty()
+        // Reports on demand have rows only after somebody builds them.
+        assertThat(tables.filter { numbers("select count(*) from $it").single() == 0L })
+            .containsExactlyInAnyOrder("app.report_runs", "app.idle_stock_report")
     }
 
     @Test
@@ -225,8 +227,8 @@ class PerfIT {
             none(
                 """
                 select from (
-                    select distinct on (row_id, key) row_id, key, value -> 'new' as last
-                    from audit.change_log, jsonb_each(changes)
+                    select distinct on (row_id, key) row_id, key, value as last
+                    from audit.change_log, jsonb_each(after)
                     where table_name = '$table' order by row_id, key, id desc) log
                 join app.$table saved on saved.id = row_id
                 where (key not like '%\_at' and to_jsonb(saved) -> key is distinct from last)
@@ -234,22 +236,35 @@ class PerfIT {
                                                 is distinct from (last #>> '{}')::timestamptz)
                 """,
             )
-            // Whatever is in the table and not empty must be in the log, for the columns it
-            // follows.
+            // Every row starts with one entry that has all the columns the trigger follows.
             none(
                 """
-                with followed as (
-                    select distinct key from audit.change_log, jsonb_object_keys(changes) key
-                    where table_name = '$table')
-                select from app.$table saved, jsonb_each(to_jsonb(saved)) field
-                where field.key in (select key from followed) and field.value <> 'null'
-                  -- The account from the migrations is older than its trigger.
-                  and saved.id <> '00000000-0000-7000-8000-000000000001'
-                  and not exists (select from audit.change_log
-                                  where table_name = '$table' and row_id = saved.id and changes ? field.key)
+                select from app.$table saved
+                join pg_trigger on tgrelid = 'app.$table'::regclass and tgfoid = 'audit.log_change'::regproc
+                -- The account from the migrations is older than its trigger.
+                where saved.id <> '00000000-0000-7000-8000-000000000001'
+                  and 1 <> (
+                    select count(*) from audit.change_log
+                    where table_name = '$table' and row_id = saved.id and before = '{}'
+                      and array(select jsonb_object_keys(after) order by 1) = array(
+                          select jsonb_object_keys(to_jsonb(saved)
+                              - string_to_array(encode(tgargs, 'escape'), '\000')) order by 1))
                 """,
             )
         }
+        // Each change starts from the values that the former ones left.
+        none(
+            """
+            select from (
+                select old.value as before, lag(new.value) over (
+                    partition by table_name, row_id, new.key order by id) as left_by_the_former,
+                    log.before = '{}' as added
+                from audit.change_log log, jsonb_each(after) new
+                left join lateral (select value from jsonb_each(log.before) where key = new.key) old on true
+                where table_name <> 'account_roles') change
+            where not added and before is distinct from left_by_the_former
+            """,
+        )
         none(
             """
             select from app.orders where version <>

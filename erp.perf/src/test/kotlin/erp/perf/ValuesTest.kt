@@ -51,10 +51,8 @@ class ValuesTest {
                 Triple("net", Money(100), Money(100)),
                 Triple("vat", Money(23), Money(0)),
             )
-        assertThat(json(changes))
-            .isEqualTo(
-                """{"name":{"old":null,"new":"a \"b\""},"vat":{"old":0.23,"new":0.00}}""",
-            )
+        assertThat(beforeAndAfter(changes))
+            .isEqualTo("""{"name":null,"vat":0.23}""" to """{"name":"a \"b\"","vat":0.00}""")
     }
 
     @Test

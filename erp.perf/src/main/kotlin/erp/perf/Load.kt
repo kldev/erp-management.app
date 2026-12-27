@@ -31,10 +31,10 @@ class Load(
         }
         copy.rows(
             "audit.change_log",
-            "table_name, row_id, operation, changes, actor_id, changed_at",
+            "table_name, row_id, before, after, actor_id, changed_at",
             History(basics, documents).changes(),
         ) { change ->
-            add(change.table, change.row, change.operation, change.json)
+            add(change.table, change.row, change.before, change.after)
             add(change.move.by.id, change.move.at)
         }
         return copy.total

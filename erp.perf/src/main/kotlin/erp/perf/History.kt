@@ -2,13 +2,13 @@ package erp.perf
 
 import java.util.UUID
 
-/** One row of the change log, as the triggers would write it: only the columns that changed. */
+/** One row of the change log, as the triggers would write it. A new row has nothing before. */
 class Change(
     val table: String,
     val row: UUID,
-    val operation: String,
     val move: Move,
-    val json: String,
+    val before: String,
+    val after: String,
 )
 
 /** What the triggers skipped during the load would have recorded. */
@@ -101,6 +101,7 @@ class History(private val basics: Basics, private val documents: Documents) {
                 "currency" to currency(order.rate != null),
                 *rate(order.rate),
                 "net_total" to order.net,
+                *empty("shipped_at", "delivered_at", "cancelled_at"),
             ),
         )
         yieldAll(
@@ -127,6 +128,15 @@ class History(private val basics: Basics, private val documents: Documents) {
                 "author_id" to purchase.created.by.id,
                 "currency" to currency(purchase.inEuro),
                 "net_total" to purchase.net,
+                *rate(null),
+                *empty(
+                    "submitted_at",
+                    "approved_by",
+                    "approved_at",
+                    "received_by",
+                    "received_at",
+                    "cancelled_at",
+                ),
             ),
         )
         yieldAll(
@@ -154,6 +164,22 @@ class History(private val basics: Basics, private val documents: Documents) {
 
     private fun invoice(invoice: Invoice) = sequence {
         val draftGross = invoice.net + invoice.draftVat
+        val sent = invoice.sent
+        val buyer = invoice.customer
+        val filled =
+            arrayOf(
+                "number" to invoice.number,
+                "issue_date" to sent?.at?.day,
+                "buyer_kind" to buyer.kind,
+                "buyer_name" to buyer.name,
+                "buyer_tax_country" to buyer.taxCountry,
+                "buyer_tax_number" to buyer.taxNumber,
+                "buyer_street" to buyer.address.street,
+                "buyer_postal_code" to buyer.address.postalCode,
+                "buyer_city" to buyer.address.city,
+                "buyer_country" to buyer.address.country,
+                *rate(invoice.rate),
+            )
         yield(
             insert(
                 "invoices",
@@ -168,30 +194,18 @@ class History(private val basics: Basics, private val documents: Documents) {
                 "net_total" to invoice.net,
                 "vat_total" to invoice.draftVat,
                 "gross_total" to draftGross,
+                // Filled in when the invoice is sent.
+                *empty(*filled.map { it.first }.toTypedArray()),
+                *empty("paid_at", "cancelled_at"),
             ),
         )
-        val sent = invoice.sent ?: return@sequence
-        val buyer = invoice.customer
-        val filled =
-            arrayOf(
-                "number" to invoice.number,
-                "issue_date" to sent.at.day,
-                "buyer_kind" to buyer.kind,
-                "buyer_name" to buyer.name,
-                "buyer_tax_country" to buyer.taxCountry,
-                "buyer_tax_number" to buyer.taxNumber,
-                "buyer_street" to buyer.address.street,
-                "buyer_postal_code" to buyer.address.postalCode,
-                "buyer_city" to buyer.address.city,
-                "buyer_country" to buyer.address.country,
-                *rate(invoice.rate),
-            )
+        sent ?: return@sequence
         val changes =
             filled.map { (name, new) -> Triple(name, null, new) } +
                 Triple("status", "draft", "sent") +
                 Triple("vat_total", invoice.draftVat, invoice.vat) +
                 Triple("gross_total", draftGross, invoice.net + invoice.vat)
-        yield(Change("invoices", invoice.id, "update", sent, json(changes)))
+        yield(update("invoices", invoice.id, sent, changes))
         yieldAll(
             moves(
                 "invoices",
@@ -230,19 +244,26 @@ class History(private val basics: Basics, private val documents: Documents) {
                 step.more.map { (name, new) -> Triple(name, null, new) } +
                     Triple("status", before, step.status) +
                     Triple(step.column, null, move.at)
-            yield(Change(table, id, "update", move, json(changes)))
+            yield(update(table, id, move, changes))
             before = step.status
         }
     }
 
     private fun insert(table: String, id: UUID, move: Move, vararg values: Pair<String, Any?>) =
-        Change(
-            table,
-            id,
-            "insert",
-            move,
-            json(values.map { (name, new) -> Triple(name, null, new) }),
-        )
+        Change(table, id, move, "{}", json(values.asList()))
+
+    private fun update(
+        table: String,
+        id: UUID,
+        move: Move,
+        changes: List<Triple<String, Any?, Any?>>,
+    ): Change {
+        val (before, after) = beforeAndAfter(changes)
+        return Change(table, id, move, before, after)
+    }
+
+    private fun empty(vararg names: String): Array<Pair<String, Any?>> =
+        names.map { it to null }.toTypedArray()
 
     private fun currency(inEuro: Boolean) = if (inEuro) "EUR" else "PLN"
 
@@ -254,13 +275,15 @@ class History(private val basics: Basics, private val documents: Documents) {
         )
 }
 
-/** Each column with its old and new value, without those that stayed the same. */
-internal fun json(changes: List<Triple<String, Any?, Any?>>) =
-    changes
-        .filter { (_, old, new) -> old != new }
-        .joinToString(",", "{", "}") { (name, old, new) ->
-            "\"$name\":{\"old\":${jsonValue(old)},\"new\":${jsonValue(new)}}"
-        }
+/** Takes each column with its old and new value, and leaves out those that stayed the same. */
+internal fun beforeAndAfter(changes: List<Triple<String, Any?, Any?>>): Pair<String, String> {
+    val changed = changes.filter { (_, old, new) -> old != new }
+    return json(changed.map { (name, old, _) -> name to old }) to
+        json(changed.map { (name, _, new) -> name to new })
+}
+
+private fun json(values: List<Pair<String, Any?>>) =
+    values.joinToString(",", "{", "}") { (name, value) -> "\"$name\":${jsonValue(value)}" }
 
 private fun jsonValue(value: Any?): String =
     when (value) {

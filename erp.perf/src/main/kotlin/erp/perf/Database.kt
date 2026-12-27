@@ -8,13 +8,14 @@ import org.flywaydb.core.Flyway
 /** The owner of the tables, because only the owner may write to them without the procedures. */
 class Database(private val settings: Settings) {
 
-    /** The same migrations and the same place for their history as in the API. */
+    /** The same migrations, settings and place for their history as in the API. */
     fun migrate() {
         Flyway.configure()
             .dataSource(settings.databaseUrl, OWNER, settings.ownerPassword)
             .defaultSchema("migrations")
             .locations("filesystem:${settings.migrations}")
             .failOnMissingLocations(true)
+            .ignoreMigrationPatterns("*:future", "repeatable:missing")
             .load()
             .migrate()
     }
@@ -89,7 +90,8 @@ class Database(private val settings: Settings) {
     private companion object {
         const val OWNER = "erp_owner"
         /** The accounts have a check of their own, and the system one is in the log. */
-        val FILLED_BY_MIGRATIONS = setOf("app.accounts", "app.vat_rates", "audit.change_log")
+        val FILLED_BY_MIGRATIONS =
+            setOf("app.accounts", "app.reports", "app.vat_rates", "audit.change_log")
     }
 }
 
