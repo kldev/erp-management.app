@@ -1,10 +1,10 @@
 package erp.shared.adapter.db;
 
-import com.zaxxer.hikari.HikariDataSource;
 import erp.shared.application.Actor;
 import erp.shared.application.RefusedException;
 import erp.shared.application.WriteSession;
 import java.util.function.Supplier;
+import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -21,7 +21,7 @@ class JdbcWriteSession implements WriteSession {
 
     JdbcWriteSession(
             @Qualifier("writeJdbc") JdbcClient db,
-            @Qualifier("writeDataSource") HikariDataSource writeDataSource,
+            @Qualifier("writeDataSource") DataSource writeDataSource,
             DatabaseRefusals refusals) {
         this.db = db;
         this.refusals = refusals;

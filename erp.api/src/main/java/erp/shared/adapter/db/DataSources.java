@@ -1,6 +1,7 @@
 package erp.shared.adapter.db;
 
 import com.zaxxer.hikari.HikariDataSource;
+import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -28,7 +29,7 @@ class DataSources {
 
     /** Calls procedures. Joins the transaction opened by the write session. */
     @Bean(defaultCandidate = false)
-    JdbcClient writeJdbc(@Qualifier("writeDataSource") HikariDataSource writeDataSource) {
+    JdbcClient writeJdbc(@Qualifier("writeDataSource") DataSource writeDataSource) {
         return JdbcClient.create(writeDataSource);
     }
 }

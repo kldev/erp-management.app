@@ -1,0 +1,19 @@
+# Traces and metrics for any receiver of OpenTelemetry. TELEMETRY_URL is its address for OTLP over HTTP.
+management:
+  opentelemetry:
+    enabled: true
+    tracing.export.otlp.endpoint: ${TELEMETRY_URL}/v1/traces
+  tracing:
+    export.enabled: true
+    sampling.probability: 1
+  otlp.metrics.export:
+    enabled: true
+    url: ${TELEMETRY_URL}/v1/metrics
+    step: 10s
+
+# Queries with ? in place of their values.
+jdbc:
+  datasource-proxy:
+    enabled: true
+    include-parameter-values: false
+  includes: query

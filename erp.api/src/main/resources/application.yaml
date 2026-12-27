@@ -84,6 +84,12 @@ management:
     group.readiness.include: readinessState,databasePools
   # Replaced by databasePools, which checks both pools.
   health.db.enabled: false
+  # Nothing is collected or sent without the profile telemetry.
+  opentelemetry.enabled: false
+  tracing.export.enabled: false
+  otlp.metrics.export.enabled: false
+
+jdbc.datasource-proxy.enabled: false
 
 # Turned on only by the test that keeps openapi.json up to date.
 springdoc:
