@@ -9,13 +9,16 @@ usage() {
 Usage: ./run.sh [SCENARIO]
 
   workday       100 people of every role on an ordinary day (default)
+  reads         the same day, but nobody saves anything
   same-goods    100 sellers want the same five products, more than there are
   too-many      1000 requests a second more join an ordinary day, and then they go away
+  --save        Keep a copy of the database, before the first measurement. REPLACES the older copy
+  --restore     Go back to the copy, so that every measurement starts from the same data. All later changes are lost
   --check       Only check that the data is right
   -h, --help    Show this help
 
 Needs the demo with the large database: ../showcase/start.sh --perf
-Every measurement adds orders and invoices. To start again from the same data, remove the demo and fill it again.
+Every measurement but reads adds orders and invoices.
 Settings, as environment variables: PEOPLE, CROWD (requests a second), and in seconds PAUSE,
 WARM_UP and DURATION.
 USAGE
@@ -100,8 +103,40 @@ require_large_demo() {
     fi
 }
 
+admin() {
+    compose exec -T postgres "$@" </dev/null
+}
+
+# A copy needs a database that nobody uses. A new start of the API also makes measurements alike.
+copy_database() {
+    local from="$1" to="$2"
+    compose stop api
+    admin dropdb -U postgres --if-exists --force "$to"
+    admin createdb -U postgres --owner erp_owner --template "$from" --strategy file_copy "$to"
+    # Rights to a database do not come with its copy.
+    admin psql -q -U postgres -v ON_ERROR_STOP=1 \
+        -c "revoke all on database $to from public" -c "grant connect on database $to to erp_app, erp_reader"
+    compose start --wait api
+}
+
+save() {
+    copy_database erp erp_copy
+    echo "The copy is ready."
+}
+
+restore() {
+    if [ -z "$(admin psql -U postgres -tAc "select 1 from pg_database where datname = 'erp_copy'")" ]; then
+        echo "There is no copy yet. Make it with: ./run.sh --save" >&2
+        exit 1
+    fi
+    copy_database erp_copy erp
+    echo "The demo has the data of the copy again."
+}
+
 case "${1:-workday}" in
-    workday | same-goods | too-many) require_large_demo; measure "${1:-workday}" ;;
+    --save) require_large_demo; save ;;
+    --restore) require_large_demo; restore ;;
+    workday | reads | same-goods | too-many) require_large_demo; measure "${1:-workday}" ;;
     --check) require_large_demo; check_data ;;
     -h|--help) usage ;;
     *) echo "Unknown scenario: $1" >&2; usage >&2; exit 1 ;;

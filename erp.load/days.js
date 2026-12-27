@@ -4,7 +4,7 @@ import { page, pick, read, report, think, uuid, write } from "./api.js";
 export const PAUSE = Number(__ENV.PAUSE || 2);
 const SEARCHES = ["biurko", "krzes", "lampa", "P-0012", "biały"];
 
-/** One round of the work of this person. */
+/** One round of the work of this person. With readOnly nobody saves anything. */
 export function work(person, data) {
     if (__ITER === 0) {
         // People do not all come to work in the same second.
@@ -14,14 +14,16 @@ export function work(person, data) {
 }
 
 const DAYS = {
-    sales(person, { clock, products, customers }) {
+    sales(person, { clock, products, customers, readOnly }) {
         home(person, clock);
         read(person, clock, "/api/orders");
         think(PAUSE);
         if (Math.random() < 0.6) {
             read(person, clock, `/api/products?search=${encodeURIComponent(pick(SEARCHES))}`, "/api/products?search");
             think(PAUSE);
-            sell(person, clock, products, customers);
+            if (!readOnly) {
+                sell(person, clock, products, customers);
+            }
         } else {
             openOne(person, clock, "/api/orders", `?page=${Math.floor(Math.random() * 20)}`);
         }
@@ -49,12 +51,12 @@ const DAYS = {
         think(PAUSE);
     },
 
-    finance(person, { clock }) {
+    finance(person, { clock, readOnly }) {
         home(person, clock);
         read(person, clock, "/api/invoices?overdue=true");
         think(PAUSE);
         if (Math.random() < 0.6) {
-            invoice(person, clock);
+            invoice(person, clock, readOnly);
         } else {
             const today = day(0);
             report(person, clock, "/api/reports/receivables");
@@ -109,13 +111,13 @@ function sell(person, clock, products, customers) {
     }
 }
 
-function invoice(person, clock) {
+function invoice(person, clock, readOnly) {
     // Far enough apart, so that two people seldom choose the same order.
     const query = `/api/orders?invoiced=false&size=100&page=${Math.floor(Math.random() * 40)}`;
     const orders = (read(person, clock, query, "/api/orders?invoiced")?.json("items") ?? [])
         .filter(({ status }) => status !== "cancelled");
     think(PAUSE);
-    if (orders.length === 0) {
+    if (orders.length === 0 || readOnly) {
         return;
     }
     const draft = write(person, clock, "/api/invoices/from-order", { orderId: pick(orders).id, dueDate: day(14) });

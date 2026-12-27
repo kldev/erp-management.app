@@ -5,22 +5,31 @@ Measures the demo with the large database. Keep the commands in line with run.sh
 
 .DESCRIPTION
 Needs the demo with the large database: ../showcase/start.ps1 -Perf
-Every measurement adds orders and invoices. To start again from the same data, remove the demo and fill it again.
+Every measurement but reads adds orders and invoices.
 Settings, as environment variables: PEOPLE, CROWD (requests a second), and in seconds PAUSE,
 WARM_UP and DURATION.
 
 .PARAMETER Scenario
 workday: 100 people of every role on an ordinary day (default)
+reads: the same day, but nobody saves anything
 same-goods: 100 sellers want the same five products, more than there are
 too-many: 1000 requests a second more join an ordinary day, and then they go away
+
+.PARAMETER Save
+Keep a copy of the database, before the first measurement. REPLACES the older copy
+
+.PARAMETER Restore
+Go back to the copy, so that every measurement starts from the same data. All later changes are lost
 
 .PARAMETER Check
 Only check that the data is right
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('workday', 'same-goods', 'too-many')]
+    [ValidateSet('workday', 'reads', 'same-goods', 'too-many')]
     [string] $Scenario = 'workday',
+    [switch] $Save,
+    [switch] $Restore,
     [switch] $Check
 )
 
@@ -127,5 +136,30 @@ function Measure-Demo {
     }
 }
 
+function Invoke-Admin {
+    Invoke-Compose exec -T postgres @args
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
+# A copy needs a database that nobody uses. A new start of the API also makes measurements alike.
+function Copy-Database([string] $From, [string] $To) {
+    Invoke-Compose stop api
+    Invoke-Admin dropdb -U postgres --if-exists --force $To
+    Invoke-Admin createdb -U postgres --owner erp_owner --template $From --strategy file_copy $To
+    # Rights to a database do not come with its copy.
+    Invoke-Admin psql -q -U postgres -v ON_ERROR_STOP=1 -c "revoke all on database $To from public" -c "grant connect on database $To to erp_app, erp_reader"
+    Invoke-Compose start --wait api
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
+function Restore-Copy {
+    if (-not (Invoke-Admin psql -U postgres -tAc "select 1 from pg_database where datname = 'erp_copy'")) {
+        [Console]::Error.WriteLine('There is no copy yet. Make it with: ./run.ps1 -Save')
+        exit 1
+    }
+    Copy-Database erp_copy erp
+    'The demo has the data of the copy again.'
+}
+
 Assert-LargeDemo
-if ($Check) { Test-Data } else { Measure-Demo }
+if ($Save) { Copy-Database erp erp_copy; 'The copy is ready.' } elseif ($Restore) { Restore-Copy } elseif ($Check) { Test-Data } else { Measure-Demo }
