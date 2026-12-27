@@ -4,6 +4,7 @@ import {
 	blockAccount,
 	changeAccount,
 	changeAccountRoles,
+	countAccounts,
 	createAccount,
 	getAccount,
 	giveTemporaryPassword,
@@ -24,6 +25,10 @@ import {
 export const listAccountsFn = createServerFn({ method: "GET" })
 	.validator(accountFiltersSchema)
 	.handler(({ data: { page, ...filters } }) => listAccounts({ ...filters, ...pageParams(page) }));
+
+export const countAccountsFn = createServerFn({ method: "GET" })
+	.validator(accountFiltersSchema)
+	.handler(({ data: { page, ...filters } }) => countAccounts(filters));
 
 export const createAccountFn = createServerFn({ method: "POST" })
 	.validator(newAccountSchema)

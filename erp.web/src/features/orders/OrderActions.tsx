@@ -1,13 +1,13 @@
 import { CircleCheck, CircleX, LoaderCircle, Truck } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ApiError } from "#/api/ApiError";
 import type { InvoiceStatus, OrderResponse, OrderStatus } from "#/api/generated/models";
 import { isStale } from "#/api/placeErrors";
 import { ConfirmDialog } from "#/components/ConfirmDialog";
 import { ErrorAlert } from "#/components/ErrorAlert";
-import { OrderStatusMark } from "#/components/OrderStatusMark";
 import { Section } from "#/components/Section";
 import { StaleNotice } from "#/components/StaleNotice";
+import { focusTitleStatus } from "#/components/TitleStatus";
 import { Button } from "#/components/ui/button";
 import { useMoveOrder } from "#/features/orders/orderQueries";
 import type { OrderMove } from "#/features/orders/schemas";
@@ -62,14 +62,14 @@ type Props = {
 export function OrderActions({ order, loading, onRead }: Props) {
 	const change = useMoveOrder(order.id);
 	const [asked, setAsked] = useState<OrderMove>();
-	const status = useRef<HTMLDivElement>(null);
 	const outdated = isOutdated(change.error);
-	// The pressed button may be gone, and the next one must not be pressed by habit.
 	const moves = MOVES[order.status].filter((move) => move !== "cancel" || !order.invoice);
-	const focusStatus = () => status.current?.focus();
 
+	if (moves.length === 0 && change.error == null) {
+		return null;
+	}
 	return (
-		<Section title="Status">
+		<Section title="Actions">
 			{outdated && (
 				<StaleNotice
 					typed={false}
@@ -77,14 +77,11 @@ export function OrderActions({ order, loading, onRead }: Props) {
 					onLoad={async () => {
 						await onRead();
 						change.reset();
-						focusStatus();
+						focusTitleStatus();
 					}}
 				/>
 			)}
 			{change.error != null && !outdated && <ErrorAlert error={change.error} />}
-			<div ref={status} role="status" tabIndex={-1} className="justify-self-start">
-				<OrderStatusMark status={order.status} />
-			</div>
 			{moves.length > 0 && (
 				<div className="flex flex-wrap gap-2">
 					{moves.map((move) => {
@@ -112,7 +109,10 @@ export function OrderActions({ order, loading, onRead }: Props) {
 									onKeep={() => setAsked(undefined)}
 									onConfirm={() => {
 										setAsked(undefined);
-										change.mutate({ move, version: order.version }, { onSuccess: focusStatus });
+										change.mutate(
+											{ move, version: order.version },
+											{ onSuccess: focusTitleStatus },
+										);
 									}}
 								>
 									<p>{effect}</p>

@@ -11,7 +11,7 @@ test("creates orders and takes them through every move without a mouse", async (
 	const button = (name: string) => page.getByRole("button", { name });
 	const field = (name: string) => page.getByRole("combobox", { name });
 	const heading = page.locator("h1");
-	const status = page.getByRole("region", { name: "Status" }).getByRole("status");
+	const status = page.getByRole("status", { name: "Status" });
 	const name = `Lampa ${randomUUID()}`;
 	const lamp = await addProduct({ name, category: await addCategory({ name }), stock: 10 });
 	const customer = await addCustomer({ name: `Biuro ${randomUUID()}` });

@@ -34,10 +34,10 @@ test("goes from a tile to the reports and chooses a period without a mouse", asy
 	const buyer = page.getByRole("link", { name: OVERDUE.buyerName });
 	await expect(buyer).toBeVisible();
 
-	const previous = page.getByRole("link", { name: "Previous month" });
+	const previous = page.getByRole("button", { name: "Previous month" });
 	await tabTo(page, previous);
 	await keyboard.press("Enter");
-	await expect(previous).toHaveAttribute("aria-current", "page");
+	await expect(page).toHaveURL("/reports/sales?from=2019-12-01&to=2019-12-31");
 	await expect(previous).toBeFocused();
 	await expect(buyer).toHaveCount(0);
 

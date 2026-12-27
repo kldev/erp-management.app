@@ -12,7 +12,7 @@ const TIME = /\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}/;
 
 const card = (page: Page) => ({
 	heading: page.getByRole("heading", { level: 1 }),
-	status: page.getByRole("region", { name: "Status" }).getByRole("status"),
+	status: page.getByRole("status", { name: "Status" }),
 	buttons: page.getByRole("main").getByRole("button"),
 	submit: page.getByRole("button", { name: "Submit" }),
 	approve: page.getByRole("button", { name: "Approve" }),
@@ -157,7 +157,7 @@ test("also an administrator cannot approve a large purchase of their own", async
 	});
 	await open(page, `/purchases/${id}`, author);
 	await expect(page.getByText("someone else has to approve")).toBeVisible();
-	await expect(card(page).buttons).toHaveText(["Cancel purchase"]);
+	await expect(card(page).buttons).toHaveText(["History", "Cancel purchase"]);
 });
 
 test("a purchase in EUR counts the limit in PLN at the rate of its submission", async ({

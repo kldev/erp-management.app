@@ -8,6 +8,7 @@ import { DateField } from "#/components/DateField";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { LeaveQuestion } from "#/components/LeaveQuestion";
 import { MoneyText } from "#/components/MoneyText";
+import { Panel } from "#/components/Panel";
 import { Section } from "#/components/Section";
 import { SubmitButton } from "#/components/SubmitButton";
 import { Button } from "#/components/ui/button";
@@ -91,7 +92,7 @@ export function InvoiceForm({ initial, submit, discardTitle, onSave, explain, ch
 		<form
 			ref={form}
 			noValidate
-			className="grid max-w-268 gap-8"
+			className="grid max-w-268 gap-5"
 			onSubmit={(event) => {
 				event.preventDefault();
 				save();
@@ -104,7 +105,7 @@ export function InvoiceForm({ initial, submit, discardTitle, onSave, explain, ch
 			}}
 		>
 			{/* What is typed now would not be in the invoice. */}
-			<div inert={saving} className="grid gap-8">
+			<div inert={saving} className="grid gap-5">
 				<Section title="Customer and payment">
 					<div className="grid max-w-160 gap-4">
 						<CustomerChoice
@@ -165,7 +166,7 @@ export function InvoiceForm({ initial, submit, discardTitle, onSave, explain, ch
 					</div>
 				</Section>
 			</div>
-			<div className="grid gap-4 border-t border-line pt-3.5">
+			<Panel className="grid gap-4 py-3.5">
 				{refused.rest != null && explain(refused.rest)}
 				{preview.error != null && (
 					<ErrorAlert error={preview.error}>
@@ -182,7 +183,7 @@ export function InvoiceForm({ initial, submit, discardTitle, onSave, explain, ch
 						<SubmitButton saving={saving}>{submit}</SubmitButton>
 					</div>
 				</div>
-			</div>
+			</Panel>
 			<LeaveQuestion
 				title={discardTitle}
 				isTyped={() => !saved.current && isTyped(values, initial)}

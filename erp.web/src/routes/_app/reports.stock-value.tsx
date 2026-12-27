@@ -4,7 +4,11 @@ import { StockValuePage } from "#/features/reports/StockValuePage";
 import { loadPage } from "#/features/shell/loadPage";
 
 export const Route = createFileRoute("/_app/reports/stock-value")({
-	staticData: { title: "Stock value", group: "Reports", permission: "reports.read" },
+	staticData: {
+		title: "Stock value",
+		parent: { title: "Reports", to: "/reports" },
+		permission: "reports.read",
+	},
 	loader: ({ context: { queryClient } }) =>
 		loadPage(queryClient, "reports.read", () => queryClient.query(stockValueQuery)),
 	component: StockValuePage,

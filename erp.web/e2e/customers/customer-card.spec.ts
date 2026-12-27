@@ -16,7 +16,7 @@ const card = (page: Page) => ({
 			.filter({ has: page.getByRole("term").filter({ hasText: name }) })
 			.getByRole("definition"),
 	deactivate: page.getByRole("button", { name: "Deactivate customer" }),
-	activate: page.getByRole("button", { name: "Activate customer" }),
+	activate: page.getByRole("button", { name: "Activate customer", exact: true }),
 	load: page.getByRole("button", { name: "Load current data" }),
 });
 
@@ -176,7 +176,7 @@ test("the status changes without a window", async ({ page }) => {
 	await deactivate.click();
 	await expect(activate).toBeEnabled();
 	await expect(activate).toBeFocused();
-	await expect(page.getByText("Inactive", { exact: true })).toHaveCount(2);
+	await expect(page.getByRole("status", { name: "Status" })).toHaveText("Inactive");
 
 	// An inactive customer can be changed too, with the new version.
 	await change.click();

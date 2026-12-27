@@ -4,9 +4,8 @@ import type {
 	CreateOrderRequest,
 	OrderStatus,
 } from "../../src/api/generated/models";
-import { send, signIn } from "./accounts";
+import { administrator, send } from "./accounts";
 import { addCategory, addProduct } from "./catalog";
-import { ADMIN } from "./settings";
 
 type NewOrder = {
 	customer: { id: string };
@@ -33,7 +32,7 @@ export async function addOrder({
 	status = "pending",
 	deliveryAddress = null,
 }: NewOrder) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const order: CreateOrderRequest = {
 		customerId: customer.id,
 		currency,
@@ -53,7 +52,7 @@ export async function addOrder({
 
 /** Somebody else moves a new order. */
 export async function moveOrder({ id }: { id: string }, move: "ship" | "cancel") {
-	await send(await signIn(ADMIN), "POST", `/api/orders/${id}/${move}`, { version: 1 });
+	await send(await administrator(), "POST", `/api/orders/${id}/${move}`, { version: 1 });
 }
 
 async function addLamp() {

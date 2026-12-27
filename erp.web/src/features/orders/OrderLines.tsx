@@ -16,7 +16,7 @@ export function OrderLines({ lines, netTotal }: Props) {
 			<div>
 				<LineTable lines={lines} />
 				<LineCards lines={lines} />
-				<p className="flex justify-between gap-4 py-2.5 md:justify-end md:px-2.5">
+				<p className="flex justify-between gap-4 border-t py-2.5 md:justify-end">
 					<span className="text-muted-foreground">Net total</span>
 					<strong>
 						<MoneyText value={netTotal} />
@@ -70,9 +70,9 @@ function LineTable({ lines }: { lines: OrderLineResponse[] }) {
 
 function LineCards({ lines }: { lines: OrderLineResponse[] }) {
 	return (
-		<ul aria-label="Products" className="border-t border-line md:hidden">
+		<ul aria-label="Products" className="md:hidden">
 			{lines.map((line) => (
-				<li key={line.productId} className="grid gap-0.5 border-b py-2.5">
+				<li key={line.productId} className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 					<ProductName line={line} />
 					<span className="wrap-anywhere text-muted-foreground">{line.sku}</span>
 					<div className="flex flex-wrap items-start justify-between gap-x-3">

@@ -90,5 +90,5 @@ test("adds a customer and changes it without a mouse", async ({ page }) => {
 	await keyboard.press("Enter");
 	await expect(button("Activate customer")).toBeFocused();
 	await expect(button("Activate customer")).toBeEnabled();
-	await expect(page.getByText("Inactive", { exact: true })).toHaveCount(2);
+	await expect(page.getByRole("status", { name: "Status" })).toHaveText("Inactive");
 });

@@ -9,6 +9,7 @@ import type {
   ChangeInvoiceDueDateRequest,
   ChangeInvoiceRequest,
   ChunkInvoiceSummaryResponse,
+  CountInvoicesParams,
   CreateInvoiceRequest,
   CreateOrderInvoiceRequest,
   CreatedResponse,
@@ -18,6 +19,7 @@ import type {
   PreviewInvoiceRequest,
   PreviewInvoiceResponse,
   SentInvoiceResponse,
+  TotalResponse,
   VersionRequest,
   VersionResponse
 } from '../../models';
@@ -99,6 +101,37 @@ export const createInvoice = async (createInvoiceRequest: CreateInvoiceRequest, 
   {
     ...options,
     ...jsonRequestOptions('POST', createInvoiceRequest, options?.headers)
+  }
+);}
+
+
+export const getCountInvoicesUrl = (params?: CountInvoicesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/invoices/count?${stringifiedParams}` : `/api/invoices/count`
+}
+
+/**
+ * The total that the list leaves out, for the same filters. Counted only when asked for. Requires `invoices.read`.
+ * @summary Count invoices
+ */
+export const countInvoices = async (params?: CountInvoicesParams, options?: Parameters<typeof request>[1]): Promise<TotalResponse> => {
+
+  return request<TotalResponse>(getCountInvoicesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

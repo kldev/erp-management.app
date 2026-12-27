@@ -14,6 +14,8 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"account.own_status": "You cannot block or unblock your own account.",
 	"account.password_change_required": "Change your temporary password first.",
 	"account.role_required": "Choose at least one role.",
+	"account.too_many_attempts":
+		"Too many failed sign-ins from your network. Wait 15 minutes and try again.",
 	"account.unknown_role": "There is no such role.",
 	"account.weak_password": "Too short, too long or the same as the current password.",
 	"account.wrong_current_password": "This is not your current password.",
@@ -74,6 +76,9 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"purchase_order.not_submitted": "This purchase is not waiting for an approval.",
 	"purchase_order.product_inactive": "One of the products is no longer sold.",
 	"purchase_order.supplier_inactive": "This supplier is inactive. Choose another one.",
+	"report.busy": "Somebody is building this report right now. Try again in a moment.",
+	"report.too_long":
+		"The report was not ready in a minute, so it was stopped. The last one has not changed.",
 	"stock.not_enough": "There are not that many pieces in stock.",
 	"stock.reason_required": "Write why the stock is different.",
 	"supplier.tax_number_taken": "Another supplier already has this tax number.",

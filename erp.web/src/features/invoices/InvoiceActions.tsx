@@ -1,14 +1,14 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CircleCheck, CircleX, LoaderCircle, Pencil, Send, Trash2 } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { InvoiceResponse, InvoiceStatus } from "#/api/generated/models";
 import { ConfirmDialog } from "#/components/ConfirmDialog";
 import { dayInPoland } from "#/components/days";
 import { ErrorAlert } from "#/components/ErrorAlert";
-import { InvoiceStatusMark } from "#/components/InvoiceStatusMark";
 import { MoneyText } from "#/components/MoneyText";
 import { Section } from "#/components/Section";
 import { StaleNotice } from "#/components/StaleNotice";
+import { focusTitleStatus } from "#/components/TitleStatus";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { ChangeDueDateDialog } from "#/features/invoices/ChangeDueDateDialog";
 import {
@@ -122,7 +122,6 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 	const dueDate = useChangeDueDate(id);
 	const [asked, setAsked] = useState<Action>();
 	const [expected, setExpected] = useState(grossOf(invoice));
-	const state = useRef<HTMLDivElement>(null);
 	const error = move.error ?? remove.error;
 	const outdated = isOutdated(error);
 	const waiting = isWaitingForVies(invoice);
@@ -132,8 +131,6 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 		remove.reset();
 		dueDate.reset();
 	};
-	// The pressed button may be gone, and the next one must not be pressed by habit.
-	const focusState = () => state.current?.focus();
 
 	const run = (action: Action) => {
 		reset();
@@ -141,12 +138,15 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 			remove.mutate(version);
 		} else {
 			setExpected(grossOf(invoice));
-			move.mutate({ move: action, version }, { onSuccess: focusState });
+			move.mutate({ move: action, version }, { onSuccess: focusTitleStatus });
 		}
 	};
 
+	if (ACTIONS[status].length === 0 && error == null) {
+		return null;
+	}
 	return (
-		<Section title="Status">
+		<Section title="Actions">
 			{outdated && (
 				<StaleNotice
 					typed={false}
@@ -154,7 +154,7 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 					onLoad={async () => {
 						await onRead();
 						reset();
-						focusState();
+						focusTitleStatus();
 					}}
 				/>
 			)}
@@ -166,9 +166,6 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 					dueDate.data.version > dueDate.variables.version &&
 					"The due date has been changed."}
 			</p>
-			<div ref={state} role="status" tabIndex={-1} className="justify-self-start">
-				<InvoiceStatusMark {...invoice} />
-			</div>
 			{status === "draft" && invoice.dueDate < dayInPoland() && (
 				<p className="font-semibold text-pending">
 					The due date has passed. Change it before sending.
@@ -244,7 +241,7 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 								const newest = await onRead();
 								if (newest && newest.status !== "draft") {
 									// The window and its button are gone.
-									setTimeout(focusState);
+									setTimeout(focusTitleStatus);
 								}
 								return newest;
 							}}

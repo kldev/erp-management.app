@@ -4,21 +4,25 @@ import { ChevronLeft, ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, X } fro
 import { type ReactNode, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
+import { NewMenu } from "#/features/shell/NewMenu";
 import { NoAccessPage } from "#/features/shell/NoAccessPage";
 import { SideMenu } from "#/features/shell/SideMenu";
+import { iconOf } from "#/features/shell/useMenu";
 
 /** The menu and the path around every page of a signed-in person. */
 export function AppLayout({ children }: { children: ReactNode }) {
 	const [folded, setFolded] = useState(false);
 	const page = useMatches({ select: (matches) => matches.at(-1)?.staticData });
+	const address = useMatches({ select: (matches) => matches.at(-1)?.fullPath });
 	const allowed = useCan(page?.permission);
+	const Icon = iconOf(page?.parent?.to ?? address ?? "");
 
 	return (
 		<div className="min-h-dvh md:flex">
 			{/* The first stop of the Tab key, so nobody has to go through the menu on every page. */}
 			<a
 				href="#content"
-				className="fixed top-2 left-2 z-10 -translate-y-20 rounded-md bg-background px-3 py-1.5 font-medium text-primary shadow-dialog focus:translate-y-0"
+				className="fixed top-2 left-2 z-10 -translate-y-20 rounded-md bg-card px-3 py-1.5 font-medium text-primary shadow-dialog focus:translate-y-0"
 			>
 				Skip to content
 			</a>
@@ -28,7 +32,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 			/>
 			<PhoneBar />
 			<div className="min-w-0 flex-1">
-				<div className="flex h-11 items-center gap-2 border-b px-2 max-md:hidden">
+				<div className="flex h-13 items-center gap-2 border-b bg-card pr-6 pl-2 max-md:hidden">
 					<Button
 						variant="ghost"
 						size="icon"
@@ -37,7 +41,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
 					>
 						{folded ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
 					</Button>
-					<nav aria-label="Path" className="min-w-0">
+					{allowed && Icon && (
+						<span className="grid size-8 shrink-0 place-items-center rounded-md bg-accent text-primary">
+							<Icon className="size-4.5" aria-hidden />
+						</span>
+					)}
+					<nav aria-label="Path" className="min-w-0 flex-1">
 						<ol className="flex items-center gap-1.5 whitespace-nowrap">
 							{allowed && page?.group && (
 								<li className="flex items-center gap-1.5 text-muted-foreground">
@@ -62,9 +71,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
 							</li>
 						</ol>
 					</nav>
+					<NewMenu />
 				</div>
 				{allowed && page?.parent && (
-					<nav aria-label="Path" className="border-b md:hidden">
+					<nav aria-label="Path" className="border-b bg-card md:hidden">
 						<Link
 							to={page.parent.to}
 							activeOptions={{ exact: true }}

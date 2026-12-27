@@ -8,6 +8,7 @@ import {
 	changeCustomerEmail,
 	changeCustomerPhone,
 	confirmCustomerVatNumber,
+	countCustomers,
 	createCustomer,
 	deactivateCustomer,
 	getCustomer,
@@ -35,6 +36,12 @@ export const listCustomersFn = createServerFn({ method: "GET" })
 			active: status && status === "active",
 			...pageParams(page),
 		}),
+	);
+
+export const countCustomersFn = createServerFn({ method: "GET" })
+	.validator(customerFiltersSchema)
+	.handler(({ data: { search, kind, status } }) =>
+		countCustomers({ search, kind, active: status && status === "active" }),
 	);
 
 export const createCustomerFn = createServerFn({ method: "POST" })

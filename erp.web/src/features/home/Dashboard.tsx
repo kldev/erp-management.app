@@ -1,108 +1,175 @@
-import { useQuery } from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { type LinkOptions, linkOptions } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import type { DashboardResponse } from "#/api/generated/models";
+import {
+	Boxes,
+	ChartNoAxesColumn,
+	ClipboardCheck,
+	FileClock,
+	FilePen,
+	FilePlus,
+	FileSearch,
+	HandCoins,
+	type LucideIcon,
+	PackageMinus,
+	PackagePlus,
+	Truck,
+} from "lucide-react";
+import { type ReactNode, useId } from "react";
+import type { DashboardResponse, MoneyBody } from "#/api/generated/models";
 import { DataState } from "#/components/DataState";
 import { groupThousands, MoneyText } from "#/components/MoneyText";
-import { Section } from "#/components/Section";
-import { Tile } from "#/features/home/Tile";
-import { dashboardQuery } from "#/features/reports/reportQueries";
-
-type TileData = { name: string; link: LinkOptions; value: ReactNode; note?: ReactNode };
+import { type Area, Tile, type TileProps } from "#/features/home/Tile";
 
 /** What waits for this person. Each number leads to the list on which it was counted. */
-export function Dashboard() {
-	const dashboard = useQuery(dashboardQuery);
-	const tiles = dashboard.data && tilesOf(dashboard.data);
-	if (tiles?.length === 0) {
-		return null;
-	}
+export function Dashboard({ query }: { query: UseQueryResult<DashboardResponse> }) {
+	const heading = useId();
 	return (
-		<Section title="Today">
-			<DataState query={dashboard}>
-				{() => (
-					<ul className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-5">
-						{tiles?.map(({ name, link, value, note }) => (
-							<li key={name}>
-								<Tile name={name} link={link} value={value} note={note} />
+		<section aria-labelledby={heading} className="grid gap-2.5">
+			<h2 id={heading} className="text-base">
+				Today
+			</h2>
+			<DataState query={query}>
+				{(data) => (
+					<ul className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+						{tilesOf(data).map((tile) => (
+							<li key={tile.name}>
+								<Tile {...tile} />
 							</li>
 						))}
 					</ul>
 				)}
 			</DataState>
-		</Section>
+		</section>
 	);
 }
 
-/** The server leaves out, with a null, what this person may not see. Zero stays: nothing waits is an answer too. */
-function tilesOf(data: DashboardResponse): TileData[] {
-	const count = (name: string, number: number | null, link: LinkOptions, note?: ReactNode) =>
+/**
+ * The tiles of one part of the company are next to each other. The server leaves out, with a null, what this person may
+ * not see. Zero stays: nothing waits is an answer too.
+ */
+export function tilesOf(data: DashboardResponse): TileProps[] {
+	const count = (
+		area: Area,
+		name: string,
+		icon: LucideIcon,
+		number: number | null,
+		link: LinkOptions,
+		late?: { note: ReactNode },
+	): TileProps[] =>
 		number === null
 			? []
 			: [
 					{
+						area,
 						name,
+						icon,
 						link,
 						value: groupThousands(String(number)),
-						note: number === 0 ? "Nothing waits" : note,
+						note: number === 0 ? "Nothing waits" : late?.note,
+						tone: number === 0 ? "quiet" : late && "late",
 					},
 				];
-	const { overdueInvoices: overdue, salesThisMonth: sales } = data;
+	const amount = (
+		area: Area,
+		name: string,
+		icon: LucideIcon,
+		value: MoneyBody | null,
+		link: LinkOptions,
+		note: string,
+	): TileProps[] =>
+		value
+			? [{ area, name, icon, link, value: <MoneyText value={value} />, note, size: "amount" }]
+			: [];
+	const { overdueInvoices: overdue } = data;
 	return [
+		...amount(
+			"sales",
+			"Sales this month",
+			ChartNoAxesColumn,
+			data.salesThisMonth,
+			linkOptions({ to: "/reports/sales" }),
+			"Net",
+		),
 		...count(
+			"sales",
 			"Orders to ship",
+			Truck,
 			data.ordersToShip,
 			linkOptions({ to: "/orders", search: { status: "pending" } }),
 		),
-		...count(
-			"Products low on stock",
-			data.productsLowOnStock,
-			linkOptions({ to: "/products", search: { stock: "low" } }),
+		...amount(
+			"invoicing",
+			"Receivables",
+			HandCoins,
+			data.receivables,
+			linkOptions({ to: "/reports/receivables" }),
+			"Gross, all unpaid invoices",
 		),
 		...count(
-			"Purchases to approve",
-			data.purchasesToApprove,
-			linkOptions({ to: "/purchases", search: { status: "submitted" } }),
-		),
-		...count(
-			"Purchases to receive",
-			data.purchasesToReceive,
-			linkOptions({ to: "/purchases", search: { status: "approved" } }),
-		),
-		...count(
+			"invoicing",
 			"Orders without an invoice",
+			FilePlus,
 			data.ordersToInvoice,
 			linkOptions({ to: "/orders", search: { invoiced: false } }),
 		),
 		...count(
+			"invoicing",
 			"Drafts of invoices",
+			FilePen,
 			data.invoiceDrafts,
 			linkOptions({ to: "/invoices", search: { status: "draft" } }),
 		),
 		...count(
+			"invoicing",
 			"Overdue invoices",
+			FileClock,
 			overdue?.count ?? null,
 			linkOptions({ to: "/invoices", search: { status: "overdue" } }),
-			overdue && (
-				<>
-					<MoneyText value={overdue.gross} /> gross
-				</>
-			),
+			overdue
+				? {
+						note: (
+							<>
+								<MoneyText value={overdue.gross} /> gross
+							</>
+						),
+					}
+				: undefined,
 		),
 		...count(
+			"invoicing",
 			"Invoices without evidence of export",
+			FileSearch,
 			data.invoicesWithoutEvidence,
 			linkOptions({ to: "/invoices", search: { status: "no_evidence" } }),
 		),
-		...(sales
-			? [
-					{
-						name: "Sales this month",
-						link: linkOptions({ to: "/reports/sales" }),
-						value: <MoneyText value={sales} />,
-						note: "Net",
-					},
-				]
-			: []),
+		...count(
+			"purchasing",
+			"Purchases to approve",
+			ClipboardCheck,
+			data.purchasesToApprove,
+			linkOptions({ to: "/purchases", search: { status: "submitted" } }),
+		),
+		...count(
+			"purchasing",
+			"Purchases to receive",
+			PackagePlus,
+			data.purchasesToReceive,
+			linkOptions({ to: "/purchases", search: { status: "approved" } }),
+		),
+		...count(
+			"warehouse",
+			"Products low on stock",
+			PackageMinus,
+			data.productsLowOnStock,
+			linkOptions({ to: "/products", search: { stock: "low" } }),
+		),
+		...amount(
+			"warehouse",
+			"Stock value",
+			Boxes,
+			data.stockValue,
+			linkOptions({ to: "/reports/stock-value" }),
+			"At the current cost",
+		),
 	];
 }

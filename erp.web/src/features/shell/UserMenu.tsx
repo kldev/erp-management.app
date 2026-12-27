@@ -1,5 +1,6 @@
 import { Menu } from "@base-ui/react/menu";
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { ChevronsUpDown, CircleUser, KeyRound, LogOut } from "lucide-react";
 import { useMe, useSignOut } from "#/features/auth/authQueries";
 import { errorText } from "#/texts/refusals";
@@ -19,7 +20,12 @@ export function UserMenu({ folded, onNavigate }: { folded: boolean; onNavigate?:
 				</p>
 			)}
 			<Menu.Root>
-				<Menu.Trigger className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-ink-active/60">
+				<Menu.Trigger
+					className={cn(
+						"flex min-h-12 w-full items-center gap-2 py-2 text-left hover:bg-ink-active/60",
+						folded ? "justify-center" : "px-4",
+					)}
+				>
 					<CircleUser className="size-4 shrink-0" aria-hidden />
 					<span className={folded ? "sr-only" : "min-w-0 flex-1 leading-tight"}>
 						<span className="block truncate">{me.name}</span>

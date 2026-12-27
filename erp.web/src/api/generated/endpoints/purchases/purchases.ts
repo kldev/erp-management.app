@@ -7,6 +7,7 @@
 import type {
   ChangePurchaseRequest,
   ChunkPurchaseSummaryResponse,
+  CountPurchasesParams,
   CreatePurchaseRequest,
   CreatedPurchaseResponse,
   DeletePurchaseParams,
@@ -14,6 +15,7 @@ import type {
   PreviewPurchaseRequest,
   PreviewPurchaseResponse,
   PurchaseResponse,
+  TotalResponse,
   VersionRequest,
   VersionResponse
 } from '../../models';
@@ -95,6 +97,37 @@ export const createPurchase = async (createPurchaseRequest: CreatePurchaseReques
   {
     ...options,
     ...jsonRequestOptions('POST', createPurchaseRequest, options?.headers)
+  }
+);}
+
+
+export const getCountPurchasesUrl = (params?: CountPurchasesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/purchases/count?${stringifiedParams}` : `/api/purchases/count`
+}
+
+/**
+ * The total that the list leaves out, for the same filters. Counted only when asked for. Requires `purchases.read`.
+ * @summary Count purchases
+ */
+export const countPurchases = async (params?: CountPurchasesParams, options?: Parameters<typeof request>[1]): Promise<TotalResponse> => {
+
+  return request<TotalResponse>(getCountPurchasesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

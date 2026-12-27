@@ -5,9 +5,9 @@ import { ConfirmDialog } from "#/components/ConfirmDialog";
 import { DateText } from "#/components/DateText";
 import { DateTimeText } from "#/components/DateTimeText";
 import { ErrorAlert } from "#/components/ErrorAlert";
+import { IconButton } from "#/components/IconButton";
 import { Section } from "#/components/Section";
 import { StaleNotice } from "#/components/StaleNotice";
-import { Button } from "#/components/ui/button";
 import { AddEvidenceDialog } from "#/features/invoices/AddEvidenceDialog";
 import { useAddEvidence, useRemoveEvidence } from "#/features/invoices/invoiceQueries";
 import { isOutdated } from "#/features/invoices/isOutdated";
@@ -80,10 +80,8 @@ export function ExportEvidence({ invoice, canManage, loading, onRead }: Props) {
 									</p>
 								</div>
 								{canManage && open && (
-									<Button
-										variant="outline"
-										size="sm"
-										aria-label={`Remove ${document.documentNumber}`}
+									<IconButton
+										label={`Remove ${document.documentNumber}`}
 										disabled={remove.isPending || outdated}
 										aria-busy={remove.isPending && remove.variables.evidenceId === document.id}
 										focusableWhenDisabled
@@ -94,8 +92,7 @@ export function ExportEvidence({ invoice, canManage, loading, onRead }: Props) {
 										) : (
 											<Trash2 aria-hidden />
 										)}
-										Remove
-									</Button>
+									</IconButton>
 								)}
 							</li>
 						))}

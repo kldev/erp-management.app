@@ -5,6 +5,7 @@ import {
 	activateCategory,
 	activateProduct,
 	changeProduct,
+	countProducts,
 	createCategory,
 	createProduct,
 	deactivateCategory,
@@ -50,6 +51,17 @@ export const listProductsFn = createServerFn({ method: "GET" })
 			active: status && status === "active",
 			lowStock: stock && stock === "low",
 			...pageParams(page),
+		}),
+	);
+
+export const countProductsFn = createServerFn({ method: "GET" })
+	.validator(productFiltersSchema)
+	.handler(({ data: { search, category, status, stock } }) =>
+		countProducts({
+			search,
+			categoryId: category,
+			active: status && status === "active",
+			lowStock: stock && stock === "low",
 		}),
 	);
 

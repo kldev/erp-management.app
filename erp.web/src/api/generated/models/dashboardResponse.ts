@@ -45,6 +45,10 @@ export interface DashboardResponse {
      * @nullable
      */
   purchasesToReceive: number | null;
+  /** Gross total of all unpaid invoices in PLN. Null without `reports.read`. */
+  receivables: MoneyBody | null;
   /** Net sales of the current month in PLN. Null without `reports.read`. */
   salesThisMonth: MoneyBody | null;
+  /** Value of the goods in stock in PLN, as in its report. Null without `reports.read`. */
+  stockValue: MoneyBody | null;
 }

@@ -53,7 +53,7 @@ test("the current month has what was sold today", async ({ page }) => {
 
 	const today = dayFromToday(0);
 	await expect(from(page)).toHaveValue(new RegExp(`^1 .* ${today.slice(0, 4)}$`));
-	await expect(page.getByRole("link", { name: "This month" })).toHaveAttribute(
+	await expect(page.getByRole("link", { name: "Current month" })).toHaveAttribute(
 		"aria-current",
 		"true",
 	);
@@ -79,8 +79,33 @@ test("a period is typed, kept in the address and comes back with Back", async ({
 	await expect(from(page)).toHaveValue("1 Jan 2020");
 	await expect(cellsOf(page, "Largest customers", OVERDUE.buyerName).last()).toBeVisible();
 
-	await page.getByRole("link", { name: "This year" }).click();
-	await expect(from(page)).toHaveValue(`1 Jan ${dayFromToday(0).slice(0, 4)}`);
+	await page.getByRole("link", { name: "Whole year 2020" }).click();
+	await expect(page).toHaveURL("/reports/sales?from=2020-01-01&to=2020-12-31");
+	await expect(from(page)).toHaveValue("1 Jan 2020");
+});
+
+test("goes from month to month and back to the current one", async ({ page }) => {
+	await open(page, "/reports/sales?from=2020-02-01&to=2020-02-29");
+	const months = page.getByRole("navigation", { name: "Months" });
+	const next = months.getByRole("button", { name: "Next month" });
+	await expect(months.getByRole("status")).toHaveText("February 2020");
+	await months.getByRole("button", { name: "Previous month" }).click();
+	await expect(page).toHaveURL("/reports/sales?from=2020-01-01&to=2020-01-31");
+	await expect(months.getByRole("status")).toHaveText("January 2020");
+	await expect(cellsOf(page, "Largest customers", OVERDUE.buyerName).last()).toBeVisible();
+	await next.click();
+	await expect(months.getByRole("status")).toHaveText("February 2020");
+	await expect(page.getByText("Nothing was sold in this period.")).toBeVisible();
+
+	const current = months.getByRole("link", { name: "Current month" });
+	await current.click();
+	await expect(current).toHaveAttribute("aria-current", "page");
+	await expect(next).toBeDisabled();
+
+	const year = months.getByRole("link", { name: /^Whole year/ });
+	await year.click();
+	await expect(year).toHaveAttribute("aria-current", "page");
+	await expect(current).not.toHaveAttribute("aria-current");
 });
 
 test("explains a wrong period at its field", async ({ page }) => {
@@ -105,7 +130,7 @@ test("explains a wrong period at its field", async ({ page }) => {
 
 test("a wrong day in the address gives the current month", async ({ page }) => {
 	await open(page, "/reports/sales?from=2020-02-31&to=2020-03-31");
-	await expect(page.getByRole("link", { name: "This month" })).toHaveAttribute(
+	await expect(page.getByRole("link", { name: "Current month" })).toHaveAttribute(
 		"aria-current",
 		"true",
 	);

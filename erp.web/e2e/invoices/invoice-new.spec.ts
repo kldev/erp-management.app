@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import type { Role } from "../../src/api/generated/models";
-import { addPerson, send, signIn } from "../support/accounts";
+import { addPerson, administrator, send } from "../support/accounts";
 import { addCustomer } from "../support/customers";
 import {
 	addInvoice,
@@ -13,7 +13,6 @@ import {
 } from "../support/invoices";
 import { addOrder } from "../support/orders";
 import { SignInScreen } from "../support/SignInScreen";
-import { ADMIN } from "../support/settings";
 
 const ownName = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 
@@ -151,7 +150,7 @@ test("keeps what was typed when the customer is refused", async ({ page }) => {
 	await open(page, `/invoices/new?customerId=${customer.id}`);
 	await expect(page.getByRole("button", { name: `Remove ${customer.name}` })).toBeVisible();
 	await fillLine(page, 1, "Dojazd", "3", "99,99");
-	await send(await signIn(ADMIN), "POST", `/api/customers/${customer.id}/deactivate`, {
+	await send(await administrator(), "POST", `/api/customers/${customer.id}/deactivate`, {
 		version: 1,
 	});
 	await fields.create.click();
@@ -252,7 +251,7 @@ test("changes everything in a draft", async ({ page }) => {
 test("a draft of a customer that is no longer active can be changed", async ({ page }) => {
 	const customer = await addCustomer({ name: ownName("Biuro") });
 	const { id } = await addInvoice({ customer });
-	await send(await signIn(ADMIN), "POST", `/api/customers/${customer.id}/deactivate`, {
+	await send(await administrator(), "POST", `/api/customers/${customer.id}/deactivate`, {
 		version: 1,
 	});
 	const { heading, quantity, save } = form(page);

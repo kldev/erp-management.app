@@ -7,6 +7,8 @@ import { DataState } from "#/components/DataState";
 import { NotFoundPage } from "#/components/NotFoundPage";
 import { Page } from "#/components/Page";
 import { StaleNotice } from "#/components/StaleNotice";
+import { TitleStatus } from "#/components/TitleStatus";
+import { HistoryDialog } from "#/features/audit/HistoryDialog";
 import { useCan } from "#/features/auth/authQueries";
 import { SupplierPurchases } from "#/features/purchases/SupplierPurchases";
 import { ChangeableDetails } from "#/features/suppliers/ChangeableDetails";
@@ -14,7 +16,7 @@ import { SupplierStatus } from "#/features/suppliers/SupplierStatus";
 import { supplierQuery, useIsChangingSupplier } from "#/features/suppliers/supplierQueries";
 
 /** On a wide screen longer fields would only be harder to read. */
-const COLUMNS = "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]";
+const COLUMNS = "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]";
 
 export function SupplierPage({ id }: { id: string }) {
 	const supplier = useQuery(supplierQuery(id));
@@ -25,11 +27,19 @@ export function SupplierPage({ id }: { id: string }) {
 	return (
 		<Page
 			title={supplier.data?.name ?? "Supplier"}
-			beside={supplier.data && <ActiveMark active={supplier.data.active} />}
+			card
+			beside={
+				supplier.data && (
+					<TitleStatus>
+						<ActiveMark active={supplier.data.active} />
+					</TitleStatus>
+				)
+			}
+			actions={supplier.data && <HistoryDialog record="supplier" id={id} />}
 		>
 			<DataState query={supplier}>
 				{(current) => (
-					<div className="grid max-w-268 gap-8">
+					<div className="grid gap-5">
 						<SupplierCard
 							supplier={current}
 							loading={supplier.isFetching}

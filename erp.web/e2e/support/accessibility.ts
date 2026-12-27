@@ -17,6 +17,8 @@ export function onEachDevice(tests: (width: number) => void) {
 /** Overlays are drawn outside the landmarks on purpose: focus moves into them by itself. */
 export async function check(page: Page, name: string, overlay: boolean | "choices" = false) {
 	await test.step(name, async () => {
+		// Data that is being refreshed is pale for a moment.
+		await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 		const axe = new AxeBuilder({ page }).disableRules([
 			...(overlay ? ["region"] : []),
 			// Open choices hide the rest of the page from a screen reader, and leaving the field closes them.

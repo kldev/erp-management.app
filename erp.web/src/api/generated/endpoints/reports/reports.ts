@@ -6,8 +6,17 @@
  */
 import type {
   DashboardResponse,
+  IdleStockResponse,
+  OrdersByPersonResponse,
+  PurchaseReportResponse,
   ReceivablesResponse,
+  ReportBuiltResponse,
+  SalesGrowthResponse,
   SalesReportResponse,
+  ShowIdleStockParams,
+  ShowOrdersByPersonParams,
+  ShowPurchasesParams,
+  ShowSalesGrowthParams,
   ShowSalesParams,
   StockValueResponse
 } from '../../models';
@@ -23,12 +32,129 @@ export const getShowDashboardUrl = () => {
 }
 
 /**
- * Each number is the number of rows on a list. What the person may not see is null. Requires a session.
+ * Each count is the number of rows on a list, and each amount is that of a report. What the person may not see is null. Requires a session.
  * @summary Show what waits for the signed-in person
  */
 export const showDashboard = async ( options?: Parameters<typeof request>[1]): Promise<DashboardResponse> => {
 
   return request<DashboardResponse>(getShowDashboardUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+export const getShowIdleStockUrl = (params?: ShowIdleStockParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/reports/idle-stock?${stringifiedParams}` : `/api/reports/idle-stock`
+}
+
+/**
+ * The last built report, which does not change until somebody builds it again. Products in stock without a sale for at least the given days, also inactive ones. A sale is an order that is not cancelled. The value is an estimate at the current cost from the catalog. Requires `reports.read`.
+ * @summary Show the goods that nobody buys
+ */
+export const showIdleStock = async (params?: ShowIdleStockParams, options?: Parameters<typeof request>[1]): Promise<IdleStockResponse> => {
+
+  return request<IdleStockResponse>(getShowIdleStockUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+export const getBuildIdleStockUrl = () => {
+
+
+
+
+  return `/api/reports/idle-stock/build`
+}
+
+/**
+ * Counts everything again and replaces the last report, for everybody. Refused while somebody else is building it, and stopped after a minute. Requires `reports.read`.
+ * @summary Build the report of idle stock
+ */
+export const buildIdleStock = async ( options?: Parameters<typeof request>[1]): Promise<ReportBuiltResponse> => {
+
+  return request<ReportBuiltResponse>(getBuildIdleStockUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+export const getShowOrdersByPersonUrl = (params?: ShowOrdersByPersonParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/reports/orders-by-person?${stringifiedParams}` : `/api/reports/orders-by-person`
+}
+
+/**
+ * Eight weeks from Monday to Sunday in Poland. An order counts for the person who added it, in the week when it was added. Cancelled orders do not count. An order in EUR counts at its own exchange rate. Requires `reports.read`.
+ * @summary Show how many orders each person added week by week
+ */
+export const showOrdersByPerson = async (params?: ShowOrdersByPersonParams, options?: Parameters<typeof request>[1]): Promise<OrdersByPersonResponse> => {
+
+  return request<OrdersByPersonResponse>(getShowOrdersByPersonUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+export const getShowPurchasesUrl = (params: ShowPurchasesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/reports/purchases?${stringifiedParams}` : `/api/reports/purchases`
+}
+
+/**
+ * Received purchases by the day of the receipt in Poland, net and in PLN. These are not payments. The period has at most 366 days. A purchase in EUR counts at its own exchange rate. Requires `reports.read`.
+ * @summary Show the purchases of a period
+ */
+export const showPurchases = async (params: ShowPurchasesParams, options?: Parameters<typeof request>[1]): Promise<PurchaseReportResponse> => {
+
+  return request<PurchaseReportResponse>(getShowPurchasesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -84,6 +210,37 @@ export const getShowSalesUrl = (params: ShowSalesParams,) => {
 export const showSales = async (params: ShowSalesParams, options?: Parameters<typeof request>[1]): Promise<SalesReportResponse> => {
 
   return request<SalesReportResponse>(getShowSalesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+export const getShowSalesGrowthUrl = (params?: ShowSalesGrowthParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/reports/sales-growth?${stringifiedParams}` : `/api/reports/sales-growth`
+}
+
+/**
+ * Net sales of the months of a year, in PLN, each compared with the month before. January is compared with December. Requires `reports.read`.
+ * @summary Show how the sales changed from month to month
+ */
+export const showSalesGrowth = async (params?: ShowSalesGrowthParams, options?: Parameters<typeof request>[1]): Promise<SalesGrowthResponse> => {
+
+  return request<SalesGrowthResponse>(getShowSalesGrowthUrl(params),
   {
     ...options,
     method: 'GET'

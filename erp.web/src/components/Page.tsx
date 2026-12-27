@@ -9,12 +9,16 @@ type Props = {
 	actions?: ReactNode;
 	/** For tables with few columns. On a very wide screen the ends of a row would be too far apart. */
 	narrow?: boolean;
+	/** For one record. The buttons next to the title end where its content does. */
+	card?: boolean;
 	children: ReactNode;
 };
 
-export function Page({ title, beside, actions, narrow, children }: Props) {
+export function Page({ title, beside, actions, narrow, card, children }: Props) {
 	return (
-		<main className={cn("grid gap-4 px-4 py-4.5 md:px-6", narrow && "max-w-7xl")}>
+		<main
+			className={cn("grid gap-4 px-4 py-4.5 md:px-6", narrow && "max-w-7xl", card && "max-w-280")}
+		>
 			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 				<div className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1">
 					<h1 className="wrap-anywhere">{title}</h1>

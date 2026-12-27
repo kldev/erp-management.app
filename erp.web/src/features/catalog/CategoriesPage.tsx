@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { LoaderCircle, Plus } from "lucide-react";
+import { LoaderCircle, Pencil, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import type { CategoryResponse } from "#/api/generated/models";
 import { isStale } from "#/api/placeErrors";
 import { ActiveMark } from "#/components/ActiveMark";
 import { DataState } from "#/components/DataState";
 import { ErrorAlert } from "#/components/ErrorAlert";
+import { IconButton } from "#/components/IconButton";
 import { Page } from "#/components/Page";
+import { Panel } from "#/components/Panel";
 import { StaleNotice } from "#/components/StaleNotice";
 import { SuccessAlert } from "#/components/SuccessAlert";
 import { Table } from "#/components/Table";
@@ -70,13 +72,13 @@ export function CategoriesPage() {
 				empty="There are no categories yet. Every product needs one."
 			>
 				{(rows) => (
-					<div>
+					<Panel>
 						<Table label="Categories" head={["Name", "Status", ...(canManage ? ["Actions"] : [])]}>
 							{rows.map((category) => (
 								<tr key={category.id}>
 									<td className="w-full wrap-anywhere">{category.name}</td>
 									<td>
-										<ActiveMark active={category.active} />
+										<ActiveMark inList active={category.active} />
 									</td>
 									{canManage && (
 										<td>
@@ -86,18 +88,18 @@ export function CategoriesPage() {
 								</tr>
 							))}
 						</Table>
-						<ul aria-label="Categories" className="border-t border-line md:hidden">
+						<ul aria-label="Categories" className="md:hidden">
 							{rows.map((category) => (
-								<li key={category.id} className="grid gap-2 border-b py-2.5">
+								<li key={category.id} className="grid gap-2 border-b py-2.5 last:border-b-0">
 									<div className="flex items-start justify-between gap-3">
 										<span className="font-semibold wrap-anywhere">{category.name}</span>
-										<ActiveMark active={category.active} />
+										<ActiveMark inList active={category.active} />
 									</div>
 									{canManage && <CategoryActions category={category} {...actions} />}
 								</li>
 							))}
 						</ul>
-					</div>
+					</Panel>
 				)}
 			</DataState>
 		</Page>
@@ -160,9 +162,16 @@ function CategoryActions({
 		<div className="flex gap-2">
 			<CategoryDialog
 				trigger={
-					<Button variant="outline" size="sm" disabled={change.isPending} focusableWhenDisabled>
-						Rename<span className="sr-only"> {name}</span>
-					</Button>
+					<IconButton
+						label={`Rename ${name}`}
+						variant="ghost"
+						size="icon-sm"
+						className="text-primary"
+						disabled={change.isPending}
+						focusableWhenDisabled
+					>
+						<Pencil aria-hidden />
+					</IconButton>
 				}
 				title="Rename category"
 				discardTitle="Discard the new name?"

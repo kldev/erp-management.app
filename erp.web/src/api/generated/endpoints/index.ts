@@ -1,4 +1,5 @@
 export * from './accounts/accounts.ts';
+export * from './audit/audit.ts';
 export * from './auth/auth.ts';
 export * from './catalog/catalog.ts';
 export * from './customers/customers.ts';

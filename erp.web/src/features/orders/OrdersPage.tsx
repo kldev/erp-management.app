@@ -5,13 +5,14 @@ import { DataState } from "#/components/DataState";
 import { FilterSelect } from "#/components/FilterSelect";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
+import { Panel } from "#/components/Panel";
 import { SearchField } from "#/components/SearchField";
 import { StatusTabs } from "#/components/StatusTabs";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
 import { CustomerFilter } from "#/features/customers/CustomerFilter";
 import { OrderRows } from "#/features/orders/OrderRows";
-import { ordersQuery } from "#/features/orders/orderQueries";
+import { ordersQuery, ordersTotalQuery } from "#/features/orders/orderQueries";
 import { type OrderFilters, SEARCH_LENGTH } from "#/features/orders/schemas";
 import { ORDER_STATUS_NAMES } from "#/texts/orders";
 
@@ -75,10 +76,7 @@ export function OrdersPage({ filters, onFilter }: Props) {
 					<Link {...tab} to="/orders" search={{ ...filters, status, page: undefined }} />
 				)}
 			</StatusTabs>
-			<div
-				aria-busy={orders.isPlaceholderData}
-				className={orders.isPlaceholderData ? "opacity-60" : undefined}
-			>
+			<Panel busy={orders.isPlaceholderData}>
 				<DataState
 					query={orders}
 					isEmpty={({ items }) => items.length === 0}
@@ -102,12 +100,13 @@ export function OrdersPage({ filters, onFilter }: Props) {
 								page={filters.page}
 								rows={items.length}
 								hasMore={hasMore}
+								total={ordersTotalQuery(filters)}
 								onPage={(page) => onFilter({ page })}
 							/>
 						</>
 					)}
 				</DataState>
-			</div>
+			</Panel>
 		</Page>
 	);
 }

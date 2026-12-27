@@ -9,7 +9,7 @@ import {
 	Send,
 	Trash2,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
 	Currency,
 	type Permission,
@@ -19,9 +19,9 @@ import {
 import { ConfirmDialog } from "#/components/ConfirmDialog";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { groupThousands } from "#/components/MoneyText";
-import { PurchaseStatusMark } from "#/components/PurchaseStatusMark";
 import { Section } from "#/components/Section";
 import { StaleNotice } from "#/components/StaleNotice";
+import { focusTitleStatus } from "#/components/TitleStatus";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { useMe } from "#/features/auth/authQueries";
 import { isOutdated } from "#/features/purchases/isOutdated";
@@ -128,7 +128,6 @@ export function PurchaseActions({ purchase, loading, onRead }: Props) {
 	const move = useMovePurchase(id);
 	const remove = useDeletePurchase(id, number, () => navigate({ to: "/purchases" }));
 	const [asked, setAsked] = useState<Action>();
-	const state = useRef<HTMLDivElement>(null);
 	const error = move.error ?? remove.error;
 	const outdated = isOutdated(error);
 	const pending = move.isPending || remove.isPending;
@@ -139,20 +138,21 @@ export function PurchaseActions({ purchase, loading, onRead }: Props) {
 		move.reset();
 		remove.reset();
 	};
-	// The pressed button may be gone, and the next one must not be pressed by habit.
-	const focusState = () => state.current?.focus();
 
 	const run = (action: Action) => {
 		reset();
 		if (action === "delete") {
 			remove.mutate(version);
 		} else {
-			move.mutate({ move: action, version }, { onSuccess: focusState });
+			move.mutate({ move: action, version }, { onSuccess: focusTitleStatus });
 		}
 	};
 
+	if (allowed.length === 0 && error == null) {
+		return null;
+	}
 	return (
-		<Section title="Status">
+		<Section title="Actions">
 			{outdated && (
 				<StaleNotice
 					typed={false}
@@ -160,14 +160,11 @@ export function PurchaseActions({ purchase, loading, onRead }: Props) {
 					onLoad={async () => {
 						await onRead();
 						reset();
-						focusState();
+						focusTitleStatus();
 					}}
 				/>
 			)}
 			{error != null && !outdated && <ErrorAlert error={error} />}
-			<div ref={state} role="status" tabIndex={-1} className="justify-self-start">
-				<PurchaseStatusMark status={status} />
-			</div>
 			{ownLarge && allowed.includes("approve") && (
 				<p>{refusalText("purchase_order.author_cannot_approve")}</p>
 			)}

@@ -1,11 +1,11 @@
 import { randomInt } from "node:crypto";
 import type { Page } from "@playwright/test";
 import type { CustomerResponse } from "../../src/api/generated/models";
-import { send, signIn } from "./accounts";
+import { administrator, send } from "./accounts";
 import { addCustomer } from "./customers";
 import { addOrderInvoice, moveInvoice } from "./invoices";
 import { addOrder } from "./orders";
-import { ADMIN, API_URL } from "./settings";
+import { API_URL } from "./settings";
 
 export const BERLIN = {
 	street: "Hafenstraße 12",
@@ -29,7 +29,7 @@ export async function addDraftToBerlin(customer: Partial<Parameters<typeof addCu
 
 /** Does not wait for VIES. */
 export async function confirmVatNumber({ id }: { id: string }) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const found = await fetch(`${API_URL}/api/customers/${id}`, { headers: { Cookie: admin } });
 	const { version }: CustomerResponse = await found.json();
 	const confirmation = { note: "Certificate", version };

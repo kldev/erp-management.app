@@ -6,7 +6,10 @@
  */
 
 export type ListProductsParams = {
-  /** Part of the SKU or name */
+  /**
+   * Part of the SKU or name
+   * @maxLength 200
+   */
   search?: string;
   /** Only products of this category */
   categoryId?: string;

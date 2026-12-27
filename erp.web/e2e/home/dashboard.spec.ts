@@ -10,29 +10,33 @@ import { SignInScreen } from "../support/SignInScreen";
 
 /** Each tile with the address of its list. */
 const LISTS = {
+	"Sales this month": "/reports/sales",
 	"Orders to ship": "/orders?status=pending",
-	"Products low on stock": "/products?stock=low",
-	"Purchases to approve": "/purchases?status=submitted",
-	"Purchases to receive": "/purchases?status=approved",
+	Receivables: "/reports/receivables",
 	"Orders without an invoice": "/orders?invoiced=false",
 	"Drafts of invoices": "/invoices?status=draft",
 	"Overdue invoices": "/invoices?status=overdue",
 	"Invoices without evidence of export": "/invoices?status=no_evidence",
-	"Sales this month": "/reports/sales",
+	"Purchases to approve": "/purchases?status=submitted",
+	"Purchases to receive": "/purchases?status=approved",
+	"Products low on stock": "/products?stock=low",
+	"Stock value": "/reports/stock-value",
 };
 
 // Written out by hand, so an accidental change of permissions is noticed here.
 const TILES: Record<Role, (keyof typeof LISTS)[]> = {
 	administrator: Object.keys(LISTS) as (keyof typeof LISTS)[],
-	sales: ["Orders to ship", "Products low on stock", "Overdue invoices"],
-	warehouse: ["Products low on stock", "Purchases to receive"],
-	purchasing: ["Products low on stock", "Purchases to approve"],
+	sales: ["Orders to ship", "Overdue invoices", "Products low on stock"],
+	warehouse: ["Purchases to receive", "Products low on stock"],
+	purchasing: ["Purchases to approve", "Products low on stock"],
 	finance: [
+		"Sales this month",
+		"Receivables",
 		"Orders without an invoice",
 		"Drafts of invoices",
 		"Overdue invoices",
 		"Invoices without evidence of export",
-		"Sales this month",
+		"Stock value",
 	],
 	hr: [],
 };
@@ -57,6 +61,17 @@ for (const [role, names] of Object.entries(TILES) as [Role, (keyof typeof LISTS)
 		}
 	});
 }
+
+test("a role without screens has neither tiles nor links", async ({ page }) => {
+	const links = page.getByRole("main").getByRole("link");
+	await open(page, "hr");
+	await expect(page.getByText("There are no screens for your roles yet.")).toBeVisible();
+	await expect(links).toHaveCount(0);
+	await expect(page.getByRole("region", { name: "Today" })).toHaveCount(0);
+	await page.context().clearCookies();
+	await open(page, "warehouse");
+	await expect(links).toHaveCount(2);
+});
 
 test("a tile opens the list with what it counted", async ({ page }) => {
 	const customer = await addCustomer({ name: `Hotel ${randomUUID()}` });

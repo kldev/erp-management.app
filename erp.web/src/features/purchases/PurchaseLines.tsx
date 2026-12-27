@@ -31,7 +31,7 @@ export function PurchaseLines({ purchase }: { purchase: PurchaseResponse }) {
 
 function Total({ name, value }: { name: string; value: MoneyBody }) {
 	return (
-		<p className="flex justify-between gap-4 py-1 first-of-type:pt-2.5 md:justify-end md:px-2.5">
+		<p className="flex justify-between gap-4 py-1 first-of-type:border-t first-of-type:pt-2.5 md:justify-end">
 			<span className="text-muted-foreground">{name}</span>
 			<strong>
 				<MoneyText value={value} />
@@ -84,9 +84,9 @@ function LineTable({ lines, markInactive }: LinesProps) {
 
 function LineCards({ lines, markInactive }: LinesProps) {
 	return (
-		<ul aria-label="Products" className="border-t border-line md:hidden">
+		<ul aria-label="Products" className="md:hidden">
 			{lines.map((line) => (
-				<li key={line.productId} className="grid gap-0.5 border-b py-2.5">
+				<li key={line.productId} className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 					<ProductName line={line} />
 					{markInactive && !line.productActive && <ActiveMark active={false} />}
 					<span className="wrap-anywhere text-muted-foreground">{line.sku}</span>

@@ -4,9 +4,8 @@ import type {
 	CreatePurchaseRequest,
 	PurchaseOrderStatus,
 } from "../../src/api/generated/models";
-import { type Person, send, signIn } from "./accounts";
+import { administrator, type Person, send, signIn } from "./accounts";
 import { addCategory, addProduct } from "./catalog";
-import { ADMIN } from "./settings";
 
 type NewPurchase = {
 	supplier: { id: string };
@@ -34,7 +33,7 @@ export async function addPurchase({
 	status = "draft",
 	author,
 }: NewPurchase) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const purchase: CreatePurchaseRequest = {
 		supplierId: supplier.id,
 		currency,
@@ -63,7 +62,7 @@ export async function movePurchase(
 	move: "submit" | "approve" | "cancel",
 	version = 1,
 ) {
-	await send(await signIn(ADMIN), "POST", `/api/purchases/${id}/${move}`, { version });
+	await send(await administrator(), "POST", `/api/purchases/${id}/${move}`, { version });
 }
 
 /** Somebody else changes the content of a draft. */
@@ -72,7 +71,7 @@ export async function changePurchase(
 	change: CreatePurchaseRequest,
 	version = 1,
 ) {
-	await send(await signIn(ADMIN), "PUT", `/api/purchases/${id}`, { ...change, version });
+	await send(await administrator(), "PUT", `/api/purchases/${id}`, { ...change, version });
 }
 
 async function addLamp() {

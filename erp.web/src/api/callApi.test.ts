@@ -64,6 +64,12 @@ test("passes on the origin and only the session cookie", async () => {
 	expect(received.headers).not.toHaveProperty("x-forwarded-for");
 });
 
+test("says where the browser connected from, whatever the browser says", async () => {
+	await call({ "X-Forwarded-For": "10.0.0.1" }, { address: "203.0.113.7" }).result;
+
+	expect(received.headers["x-forwarded-for"]).toBe("203.0.113.7");
+});
+
 test("does not make up a missing origin or cookie", async () => {
 	await call({ Cookie: "theme=dark" }).result;
 

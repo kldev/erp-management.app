@@ -6,7 +6,10 @@
  */
 
 export type ListInvoicesParams = {
-  /** Part of the number of the invoice or its order, or of the name of the buyer */
+  /**
+   * Part of the number of the invoice or its order, or of the name of the buyer
+   * @maxLength 200
+   */
   search?: string;
   /** Only invoices in this status */
   status?: string;

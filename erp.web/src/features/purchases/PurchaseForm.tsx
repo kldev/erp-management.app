@@ -11,6 +11,7 @@ import { CurrencyField } from "#/components/CurrencyField";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { LeaveQuestion } from "#/components/LeaveQuestion";
 import { MoneyText } from "#/components/MoneyText";
+import { Panel } from "#/components/Panel";
 import { Section } from "#/components/Section";
 import { SubmitButton } from "#/components/SubmitButton";
 import { Button } from "#/components/ui/button";
@@ -113,7 +114,7 @@ export function PurchaseForm({ initial, submit, discardTitle, onSave, explain, c
 		<form
 			ref={form}
 			noValidate
-			className="grid max-w-268 gap-8"
+			className="grid max-w-268 gap-5"
 			onSubmit={(event) => {
 				event.preventDefault();
 				save();
@@ -126,7 +127,7 @@ export function PurchaseForm({ initial, submit, discardTitle, onSave, explain, c
 			}}
 		>
 			{/* What is typed now would not be in the purchase. */}
-			<div inert={saving} className="grid gap-8">
+			<div inert={saving} className="grid gap-5">
 				<Section title="Supplier">
 					<div className="grid max-w-160 gap-4">
 						<SupplierChoice
@@ -170,7 +171,7 @@ export function PurchaseForm({ initial, submit, discardTitle, onSave, explain, c
 					</div>
 				</Section>
 			</div>
-			<div className="grid gap-4 border-t border-line pt-3.5">
+			<Panel className="grid gap-4 py-3.5">
 				{refused.rest != null && explain(refused.rest)}
 				{preview.error != null && (
 					<ErrorAlert error={preview.error}>
@@ -200,7 +201,7 @@ export function PurchaseForm({ initial, submit, discardTitle, onSave, explain, c
 						<SubmitButton saving={saving}>{submit}</SubmitButton>
 					</div>
 				</div>
-			</div>
+			</Panel>
 			<LeaveQuestion
 				title={discardTitle}
 				isTyped={() => !saved.current && isTyped(values, initial)}

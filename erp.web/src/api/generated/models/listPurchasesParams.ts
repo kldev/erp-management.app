@@ -6,7 +6,10 @@
  */
 
 export type ListPurchasesParams = {
-  /** Part of the number or of the name of the supplier */
+  /**
+   * Part of the number or of the name of the supplier
+   * @maxLength 200
+   */
   search?: string;
   /** Only purchases in this status */
   status?: string;

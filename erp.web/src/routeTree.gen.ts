@@ -23,6 +23,8 @@ import { Route as AppProductsRouteImport } from './routes/_app/products'
 import { Route as AppPurchasesRouteImport } from './routes/_app/purchases'
 import { Route as AppSuppliersRouteImport } from './routes/_app/suppliers'
 import { Route as AppAccountsAccountIdRouteImport } from './routes/_app/accounts_.$accountId'
+import { Route as AppAuditChangesRouteImport } from './routes/_app/audit.changes'
+import { Route as AppAuditSignInsRouteImport } from './routes/_app/audit.sign-ins'
 import { Route as AppCustomersCustomerIdRouteImport } from './routes/_app/customers_.$customerId'
 import { Route as AppInvoicesInvoiceIdRouteImport } from './routes/_app/invoices_.$invoiceId'
 import { Route as AppInvoicesNewRouteImport } from './routes/_app/invoices_.new'
@@ -31,8 +33,13 @@ import { Route as AppOrdersNewRouteImport } from './routes/_app/orders_.new'
 import { Route as AppProductsProductIdRouteImport } from './routes/_app/products_.$productId'
 import { Route as AppPurchasesPurchaseIdRouteImport } from './routes/_app/purchases_.$purchaseId'
 import { Route as AppPurchasesNewRouteImport } from './routes/_app/purchases_.new'
+import { Route as AppReportsIndexRouteImport } from './routes/_app/reports.index'
+import { Route as AppReportsIdleStockRouteImport } from './routes/_app/reports.idle-stock'
+import { Route as AppReportsOrdersByPersonRouteImport } from './routes/_app/reports.orders-by-person'
+import { Route as AppReportsPurchasesRouteImport } from './routes/_app/reports.purchases'
 import { Route as AppReportsReceivablesRouteImport } from './routes/_app/reports.receivables'
 import { Route as AppReportsSalesRouteImport } from './routes/_app/reports.sales'
+import { Route as AppReportsSalesGrowthRouteImport } from './routes/_app/reports.sales-growth'
 import { Route as AppReportsStockValueRouteImport } from './routes/_app/reports.stock-value'
 import { Route as AppSuppliersSupplierIdRouteImport } from './routes/_app/suppliers_.$supplierId'
 import { Route as AppInvoicesInvoiceIdEditRouteImport } from './routes/_app/invoices_.$invoiceId_.edit'
@@ -107,6 +114,16 @@ const AppAccountsAccountIdRoute = AppAccountsAccountIdRouteImport.update({
   path: '/accounts/$accountId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAuditChangesRoute = AppAuditChangesRouteImport.update({
+  id: '/audit/changes',
+  path: '/audit/changes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuditSignInsRoute = AppAuditSignInsRouteImport.update({
+  id: '/audit/sign-ins',
+  path: '/audit/sign-ins',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCustomersCustomerIdRoute = AppCustomersCustomerIdRouteImport.update({
   id: '/customers_/$customerId',
   path: '/customers/$customerId',
@@ -147,6 +164,27 @@ const AppPurchasesNewRoute = AppPurchasesNewRouteImport.update({
   path: '/purchases/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppReportsIndexRoute = AppReportsIndexRouteImport.update({
+  id: '/reports/',
+  path: '/reports/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportsIdleStockRoute = AppReportsIdleStockRouteImport.update({
+  id: '/reports/idle-stock',
+  path: '/reports/idle-stock',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportsOrdersByPersonRoute =
+  AppReportsOrdersByPersonRouteImport.update({
+    id: '/reports/orders-by-person',
+    path: '/reports/orders-by-person',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppReportsPurchasesRoute = AppReportsPurchasesRouteImport.update({
+  id: '/reports/purchases',
+  path: '/reports/purchases',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppReportsReceivablesRoute = AppReportsReceivablesRouteImport.update({
   id: '/reports/receivables',
   path: '/reports/receivables',
@@ -155,6 +193,11 @@ const AppReportsReceivablesRoute = AppReportsReceivablesRouteImport.update({
 const AppReportsSalesRoute = AppReportsSalesRouteImport.update({
   id: '/reports/sales',
   path: '/reports/sales',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportsSalesGrowthRoute = AppReportsSalesGrowthRouteImport.update({
+  id: '/reports/sales-growth',
+  path: '/reports/sales-growth',
   getParentRoute: () => AppRoute,
 } as any)
 const AppReportsStockValueRoute = AppReportsStockValueRouteImport.update({
@@ -194,6 +237,8 @@ export interface FileRoutesByFullPath {
   '/purchases': typeof AppPurchasesRoute
   '/suppliers': typeof AppSuppliersRoute
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
+  '/audit/changes': typeof AppAuditChangesRoute
+  '/audit/sign-ins': typeof AppAuditSignInsRoute
   '/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/invoices/$invoiceId': typeof AppInvoicesInvoiceIdRoute
   '/invoices/new': typeof AppInvoicesNewRoute
@@ -202,10 +247,15 @@ export interface FileRoutesByFullPath {
   '/products/$productId': typeof AppProductsProductIdRoute
   '/purchases/$purchaseId': typeof AppPurchasesPurchaseIdRoute
   '/purchases/new': typeof AppPurchasesNewRoute
+  '/reports/idle-stock': typeof AppReportsIdleStockRoute
+  '/reports/orders-by-person': typeof AppReportsOrdersByPersonRoute
+  '/reports/purchases': typeof AppReportsPurchasesRoute
   '/reports/receivables': typeof AppReportsReceivablesRoute
   '/reports/sales': typeof AppReportsSalesRoute
+  '/reports/sales-growth': typeof AppReportsSalesGrowthRoute
   '/reports/stock-value': typeof AppReportsStockValueRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
+  '/reports/': typeof AppReportsIndexRoute
   '/invoices/$invoiceId/edit': typeof AppInvoicesInvoiceIdEditRoute
   '/purchases/$purchaseId/edit': typeof AppPurchasesPurchaseIdEditRoute
 }
@@ -223,6 +273,8 @@ export interface FileRoutesByTo {
   '/suppliers': typeof AppSuppliersRoute
   '/': typeof AppIndexRoute
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
+  '/audit/changes': typeof AppAuditChangesRoute
+  '/audit/sign-ins': typeof AppAuditSignInsRoute
   '/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/invoices/$invoiceId': typeof AppInvoicesInvoiceIdRoute
   '/invoices/new': typeof AppInvoicesNewRoute
@@ -231,10 +283,15 @@ export interface FileRoutesByTo {
   '/products/$productId': typeof AppProductsProductIdRoute
   '/purchases/$purchaseId': typeof AppPurchasesPurchaseIdRoute
   '/purchases/new': typeof AppPurchasesNewRoute
+  '/reports/idle-stock': typeof AppReportsIdleStockRoute
+  '/reports/orders-by-person': typeof AppReportsOrdersByPersonRoute
+  '/reports/purchases': typeof AppReportsPurchasesRoute
   '/reports/receivables': typeof AppReportsReceivablesRoute
   '/reports/sales': typeof AppReportsSalesRoute
+  '/reports/sales-growth': typeof AppReportsSalesGrowthRoute
   '/reports/stock-value': typeof AppReportsStockValueRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
+  '/reports': typeof AppReportsIndexRoute
   '/invoices/$invoiceId/edit': typeof AppInvoicesInvoiceIdEditRoute
   '/purchases/$purchaseId/edit': typeof AppPurchasesPurchaseIdEditRoute
 }
@@ -254,6 +311,8 @@ export interface FileRoutesById {
   '/_app/suppliers': typeof AppSuppliersRoute
   '/_app/': typeof AppIndexRoute
   '/_app/accounts_/$accountId': typeof AppAccountsAccountIdRoute
+  '/_app/audit/changes': typeof AppAuditChangesRoute
+  '/_app/audit/sign-ins': typeof AppAuditSignInsRoute
   '/_app/customers_/$customerId': typeof AppCustomersCustomerIdRoute
   '/_app/invoices_/$invoiceId': typeof AppInvoicesInvoiceIdRoute
   '/_app/invoices_/new': typeof AppInvoicesNewRoute
@@ -262,10 +321,15 @@ export interface FileRoutesById {
   '/_app/products_/$productId': typeof AppProductsProductIdRoute
   '/_app/purchases_/$purchaseId': typeof AppPurchasesPurchaseIdRoute
   '/_app/purchases_/new': typeof AppPurchasesNewRoute
+  '/_app/reports/idle-stock': typeof AppReportsIdleStockRoute
+  '/_app/reports/orders-by-person': typeof AppReportsOrdersByPersonRoute
+  '/_app/reports/purchases': typeof AppReportsPurchasesRoute
   '/_app/reports/receivables': typeof AppReportsReceivablesRoute
   '/_app/reports/sales': typeof AppReportsSalesRoute
+  '/_app/reports/sales-growth': typeof AppReportsSalesGrowthRoute
   '/_app/reports/stock-value': typeof AppReportsStockValueRoute
   '/_app/suppliers_/$supplierId': typeof AppSuppliersSupplierIdRoute
+  '/_app/reports/': typeof AppReportsIndexRoute
   '/_app/invoices_/$invoiceId_/edit': typeof AppInvoicesInvoiceIdEditRoute
   '/_app/purchases_/$purchaseId_/edit': typeof AppPurchasesPurchaseIdEditRoute
 }
@@ -285,6 +349,8 @@ export interface FileRouteTypes {
     | '/purchases'
     | '/suppliers'
     | '/accounts/$accountId'
+    | '/audit/changes'
+    | '/audit/sign-ins'
     | '/customers/$customerId'
     | '/invoices/$invoiceId'
     | '/invoices/new'
@@ -293,10 +359,15 @@ export interface FileRouteTypes {
     | '/products/$productId'
     | '/purchases/$purchaseId'
     | '/purchases/new'
+    | '/reports/idle-stock'
+    | '/reports/orders-by-person'
+    | '/reports/purchases'
     | '/reports/receivables'
     | '/reports/sales'
+    | '/reports/sales-growth'
     | '/reports/stock-value'
     | '/suppliers/$supplierId'
+    | '/reports/'
     | '/invoices/$invoiceId/edit'
     | '/purchases/$purchaseId/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -314,6 +385,8 @@ export interface FileRouteTypes {
     | '/suppliers'
     | '/'
     | '/accounts/$accountId'
+    | '/audit/changes'
+    | '/audit/sign-ins'
     | '/customers/$customerId'
     | '/invoices/$invoiceId'
     | '/invoices/new'
@@ -322,10 +395,15 @@ export interface FileRouteTypes {
     | '/products/$productId'
     | '/purchases/$purchaseId'
     | '/purchases/new'
+    | '/reports/idle-stock'
+    | '/reports/orders-by-person'
+    | '/reports/purchases'
     | '/reports/receivables'
     | '/reports/sales'
+    | '/reports/sales-growth'
     | '/reports/stock-value'
     | '/suppliers/$supplierId'
+    | '/reports'
     | '/invoices/$invoiceId/edit'
     | '/purchases/$purchaseId/edit'
   id:
@@ -344,6 +422,8 @@ export interface FileRouteTypes {
     | '/_app/suppliers'
     | '/_app/'
     | '/_app/accounts_/$accountId'
+    | '/_app/audit/changes'
+    | '/_app/audit/sign-ins'
     | '/_app/customers_/$customerId'
     | '/_app/invoices_/$invoiceId'
     | '/_app/invoices_/new'
@@ -352,10 +432,15 @@ export interface FileRouteTypes {
     | '/_app/products_/$productId'
     | '/_app/purchases_/$purchaseId'
     | '/_app/purchases_/new'
+    | '/_app/reports/idle-stock'
+    | '/_app/reports/orders-by-person'
+    | '/_app/reports/purchases'
     | '/_app/reports/receivables'
     | '/_app/reports/sales'
+    | '/_app/reports/sales-growth'
     | '/_app/reports/stock-value'
     | '/_app/suppliers_/$supplierId'
+    | '/_app/reports/'
     | '/_app/invoices_/$invoiceId_/edit'
     | '/_app/purchases_/$purchaseId_/edit'
   fileRoutesById: FileRoutesById
@@ -466,6 +551,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountsAccountIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/audit/changes': {
+      id: '/_app/audit/changes'
+      path: '/audit/changes'
+      fullPath: '/audit/changes'
+      preLoaderRoute: typeof AppAuditChangesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/audit/sign-ins': {
+      id: '/_app/audit/sign-ins'
+      path: '/audit/sign-ins'
+      fullPath: '/audit/sign-ins'
+      preLoaderRoute: typeof AppAuditSignInsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/customers_/$customerId': {
       id: '/_app/customers_/$customerId'
       path: '/customers/$customerId'
@@ -522,6 +621,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPurchasesNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/reports/': {
+      id: '/_app/reports/'
+      path: '/reports'
+      fullPath: '/reports/'
+      preLoaderRoute: typeof AppReportsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reports/idle-stock': {
+      id: '/_app/reports/idle-stock'
+      path: '/reports/idle-stock'
+      fullPath: '/reports/idle-stock'
+      preLoaderRoute: typeof AppReportsIdleStockRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reports/orders-by-person': {
+      id: '/_app/reports/orders-by-person'
+      path: '/reports/orders-by-person'
+      fullPath: '/reports/orders-by-person'
+      preLoaderRoute: typeof AppReportsOrdersByPersonRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reports/purchases': {
+      id: '/_app/reports/purchases'
+      path: '/reports/purchases'
+      fullPath: '/reports/purchases'
+      preLoaderRoute: typeof AppReportsPurchasesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/reports/receivables': {
       id: '/_app/reports/receivables'
       path: '/reports/receivables'
@@ -534,6 +661,13 @@ declare module '@tanstack/react-router' {
       path: '/reports/sales'
       fullPath: '/reports/sales'
       preLoaderRoute: typeof AppReportsSalesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reports/sales-growth': {
+      id: '/_app/reports/sales-growth'
+      path: '/reports/sales-growth'
+      fullPath: '/reports/sales-growth'
+      preLoaderRoute: typeof AppReportsSalesGrowthRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/reports/stock-value': {
@@ -579,6 +713,8 @@ interface AppRouteChildren {
   AppSuppliersRoute: typeof AppSuppliersRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
+  AppAuditChangesRoute: typeof AppAuditChangesRoute
+  AppAuditSignInsRoute: typeof AppAuditSignInsRoute
   AppCustomersCustomerIdRoute: typeof AppCustomersCustomerIdRoute
   AppInvoicesInvoiceIdRoute: typeof AppInvoicesInvoiceIdRoute
   AppInvoicesNewRoute: typeof AppInvoicesNewRoute
@@ -587,10 +723,15 @@ interface AppRouteChildren {
   AppProductsProductIdRoute: typeof AppProductsProductIdRoute
   AppPurchasesPurchaseIdRoute: typeof AppPurchasesPurchaseIdRoute
   AppPurchasesNewRoute: typeof AppPurchasesNewRoute
+  AppReportsIdleStockRoute: typeof AppReportsIdleStockRoute
+  AppReportsOrdersByPersonRoute: typeof AppReportsOrdersByPersonRoute
+  AppReportsPurchasesRoute: typeof AppReportsPurchasesRoute
   AppReportsReceivablesRoute: typeof AppReportsReceivablesRoute
   AppReportsSalesRoute: typeof AppReportsSalesRoute
+  AppReportsSalesGrowthRoute: typeof AppReportsSalesGrowthRoute
   AppReportsStockValueRoute: typeof AppReportsStockValueRoute
   AppSuppliersSupplierIdRoute: typeof AppSuppliersSupplierIdRoute
+  AppReportsIndexRoute: typeof AppReportsIndexRoute
   AppInvoicesInvoiceIdEditRoute: typeof AppInvoicesInvoiceIdEditRoute
   AppPurchasesPurchaseIdEditRoute: typeof AppPurchasesPurchaseIdEditRoute
 }
@@ -607,6 +748,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppSuppliersRoute: AppSuppliersRoute,
   AppIndexRoute: AppIndexRoute,
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
+  AppAuditChangesRoute: AppAuditChangesRoute,
+  AppAuditSignInsRoute: AppAuditSignInsRoute,
   AppCustomersCustomerIdRoute: AppCustomersCustomerIdRoute,
   AppInvoicesInvoiceIdRoute: AppInvoicesInvoiceIdRoute,
   AppInvoicesNewRoute: AppInvoicesNewRoute,
@@ -615,10 +758,15 @@ const AppRouteChildren: AppRouteChildren = {
   AppProductsProductIdRoute: AppProductsProductIdRoute,
   AppPurchasesPurchaseIdRoute: AppPurchasesPurchaseIdRoute,
   AppPurchasesNewRoute: AppPurchasesNewRoute,
+  AppReportsIdleStockRoute: AppReportsIdleStockRoute,
+  AppReportsOrdersByPersonRoute: AppReportsOrdersByPersonRoute,
+  AppReportsPurchasesRoute: AppReportsPurchasesRoute,
   AppReportsReceivablesRoute: AppReportsReceivablesRoute,
   AppReportsSalesRoute: AppReportsSalesRoute,
+  AppReportsSalesGrowthRoute: AppReportsSalesGrowthRoute,
   AppReportsStockValueRoute: AppReportsStockValueRoute,
   AppSuppliersSupplierIdRoute: AppSuppliersSupplierIdRoute,
+  AppReportsIndexRoute: AppReportsIndexRoute,
   AppInvoicesInvoiceIdEditRoute: AppInvoicesInvoiceIdEditRoute,
   AppPurchasesPurchaseIdEditRoute: AppPurchasesPurchaseIdEditRoute,
 }

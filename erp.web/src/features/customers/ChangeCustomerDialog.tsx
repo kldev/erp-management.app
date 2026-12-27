@@ -8,8 +8,8 @@ import type {
 import { isStale } from "#/api/placeErrors";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { DialogBody, DialogButtons, FormDialog } from "#/components/FormDialog";
+import { IconButton } from "#/components/IconButton";
 import { StaleNotice } from "#/components/StaleNotice";
-import { Button } from "#/components/ui/button";
 import { useOpened } from "#/components/useOpened";
 import {
 	type CustomerFieldsProps,
@@ -43,16 +43,15 @@ export function ChangeCustomerDialog({ busy, onOpen, ...props }: Props) {
 	return (
 		<FormDialog
 			trigger={
-				<Button
-					variant="outline"
-					size="sm"
-					className="justify-self-start"
+				<IconButton
+					label={`Change ${name}`}
+					variant="ghost"
+					className="-my-1 text-primary"
 					disabled={busy}
 					focusableWhenDisabled
 				>
 					<Pencil aria-hidden />
-					Change {name}
-				</Button>
+				</IconButton>
 			}
 			title={`Change ${name}`}
 			discardTitle={`Discard the new ${name}?`}

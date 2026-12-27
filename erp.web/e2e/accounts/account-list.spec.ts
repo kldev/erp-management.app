@@ -63,7 +63,7 @@ test("goes through the pages, and a new filter starts from the first one", async
 
 	await expect(rows(page)).toHaveCount(20);
 	await expect(previous).toBeDisabled();
-	await expect(previous).toHaveCSS("background-color", "rgb(243, 246, 245)");
+	await expect(previous).toHaveCSS("background-color", "rgb(246, 249, 248)");
 	await next.click();
 	await expect(rows(page)).toHaveCount(1);
 	await expect(rows(page)).toContainText(`${name} 21`);

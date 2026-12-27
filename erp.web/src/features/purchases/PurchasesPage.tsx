@@ -5,12 +5,17 @@ import { DataState } from "#/components/DataState";
 import { DeletedNotice } from "#/components/DeletedNotice";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
+import { Panel } from "#/components/Panel";
 import { SearchField } from "#/components/SearchField";
 import { StatusTabs } from "#/components/StatusTabs";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
 import { PurchaseRows } from "#/features/purchases/PurchaseRows";
-import { DELETED_PURCHASE_KEY, purchasesQuery } from "#/features/purchases/purchaseQueries";
+import {
+	DELETED_PURCHASE_KEY,
+	purchasesQuery,
+	purchasesTotalQuery,
+} from "#/features/purchases/purchaseQueries";
 import { type PurchaseFilters, SEARCH_LENGTH } from "#/features/purchases/schemas";
 import { SupplierFilter } from "#/features/suppliers/SupplierFilter";
 import { PURCHASE_STATUS_NAMES } from "#/texts/purchases";
@@ -67,10 +72,7 @@ export function PurchasesPage({ filters, onFilter }: Props) {
 					<Link {...tab} to="/purchases" search={{ ...filters, status, page: undefined }} />
 				)}
 			</StatusTabs>
-			<div
-				aria-busy={purchases.isPlaceholderData}
-				className={purchases.isPlaceholderData ? "opacity-60" : undefined}
-			>
+			<Panel busy={purchases.isPlaceholderData}>
 				<DataState
 					query={purchases}
 					isEmpty={({ items }) => items.length === 0}
@@ -94,12 +96,13 @@ export function PurchasesPage({ filters, onFilter }: Props) {
 								page={filters.page}
 								rows={items.length}
 								hasMore={hasMore}
+								total={purchasesTotalQuery(filters)}
 								onPage={(page) => onFilter({ page })}
 							/>
 						</>
 					)}
 				</DataState>
-			</div>
+			</Panel>
 		</Page>
 	);
 }

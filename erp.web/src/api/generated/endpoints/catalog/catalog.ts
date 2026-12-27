@@ -8,12 +8,14 @@ import type {
   CategoryResponse,
   ChangeProductRequest,
   ChunkProductResponse,
+  CountProductsParams,
   CreateCategoryRequest,
   CreateProductRequest,
   CreatedResponse,
   ListProductsParams,
   ProductResponse,
   RenameCategoryRequest,
+  TotalResponse,
   VersionRequest,
   VersionResponse
 } from '../../models';
@@ -210,6 +212,37 @@ export const createProduct = async (createProductRequest: CreateProductRequest, 
   {
     ...options,
     ...jsonRequestOptions('POST', createProductRequest, options?.headers)
+  }
+);}
+
+
+export const getCountProductsUrl = (params?: CountProductsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/products/count?${stringifiedParams}` : `/api/products/count`
+}
+
+/**
+ * The total that the list leaves out, for the same filters. Counted only when asked for. Requires `catalog.read`.
+ * @summary Count products
+ */
+export const countProducts = async (params?: CountProductsParams, options?: Parameters<typeof request>[1]): Promise<TotalResponse> => {
+
+  return request<TotalResponse>(getCountProductsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

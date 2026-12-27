@@ -7,12 +7,13 @@ import { DataState } from "#/components/DataState";
 import { FilterSelect } from "#/components/FilterSelect";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
+import { Panel } from "#/components/Panel";
 import { SearchField } from "#/components/SearchField";
 import { SuccessAlert } from "#/components/SuccessAlert";
 import { Table } from "#/components/Table";
 import { Button } from "#/components/ui/button";
 import { AccountStatusMark } from "#/features/accounts/AccountStatusMark";
-import { accountsQuery } from "#/features/accounts/accountQueries";
+import { accountsQuery, accountsTotalQuery } from "#/features/accounts/accountQueries";
 import { type NewAccount, NewAccountDialog } from "#/features/accounts/NewAccountDialog";
 import { type AccountFilters, SEARCH_LENGTH } from "#/features/accounts/schemas";
 import { ACCOUNT_STATUS_NAMES } from "#/texts/accounts";
@@ -61,10 +62,7 @@ export function AccountsPage({ filters, onFilter }: Props) {
 					onChange={(role) => onFilter({ role })}
 				/>
 			</search>
-			<div
-				aria-busy={accounts.isPlaceholderData}
-				className={accounts.isPlaceholderData ? "opacity-60" : undefined}
-			>
+			<Panel busy={accounts.isPlaceholderData}>
 				<DataState
 					query={accounts}
 					isEmpty={({ items }) => items.length === 0}
@@ -85,12 +83,13 @@ export function AccountsPage({ filters, onFilter }: Props) {
 								page={filters.page}
 								rows={items.length}
 								hasMore={hasMore}
+								total={accountsTotalQuery(filters)}
 								onPage={(page) => onFilter({ page })}
 							/>
 						</>
 					)}
 				</DataState>
-			</div>
+			</Panel>
 		</Page>
 	);
 }
@@ -123,9 +122,9 @@ function AccountTable({ accounts }: { accounts: AccountResponse[] }) {
 
 function AccountCards({ accounts }: { accounts: AccountResponse[] }) {
 	return (
-		<ul aria-label="Accounts" className="border-t border-line md:hidden">
+		<ul aria-label="Accounts" className="md:hidden">
 			{accounts.map((account) => (
-				<li key={account.id} className="grid gap-0.5 border-b py-2.5">
+				<li key={account.id} className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 					<div className="flex items-start justify-between gap-3">
 						<AccountLink {...account} />
 						<AccountStatusMark status={account.status} />

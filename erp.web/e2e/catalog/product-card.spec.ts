@@ -18,7 +18,7 @@ const card = (page: Page) => ({
 	save: page.getByRole("button", { name: "Save details" }),
 	saved: page.getByText("Saved", { exact: true }),
 	deactivate: page.getByRole("button", { name: "Deactivate product" }),
-	activate: page.getByRole("button", { name: "Activate product" }),
+	activate: page.getByRole("button", { name: "Activate product", exact: true }),
 	load: page.getByRole("button", { name: "Load current data" }),
 });
 
@@ -78,7 +78,7 @@ test("the status and the details save on their own", async ({ page }) => {
 	await deactivate.click();
 	await expect(activate).toBeEnabled();
 	await expect(activate).toBeFocused();
-	await expect(page.getByText("Inactive", { exact: true })).toHaveCount(2);
+	await expect(page.getByRole("status", { name: "Status" })).toHaveText("Inactive");
 	await expect(price).toHaveValue("1");
 
 	await save.click();

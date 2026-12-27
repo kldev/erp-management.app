@@ -16,6 +16,7 @@ import {
 	changeCategoryActiveFn,
 	changeProductActiveFn,
 	changeProductFn,
+	countProductsFn,
 	createCategoryFn,
 	createProductFn,
 	getProductFn,
@@ -44,6 +45,14 @@ export function productsQuery(filters: ProductFilters) {
 		placeholderData: keepPreviousData,
 		staleTime: 5_000,
 	});
+}
+
+/** The same for every page of the list. */
+export function productsTotalQuery({ page, ...filters }: ProductFilters) {
+	return {
+		queryKey: [...PRODUCTS_KEY, "total", filters],
+		queryFn: () => countProductsFn({ data: filters }),
+	};
 }
 
 /** Only active products, because others cannot be added to new documents. */

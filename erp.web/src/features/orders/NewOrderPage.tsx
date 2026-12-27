@@ -17,6 +17,7 @@ import { ExchangeRateText } from "#/components/ExchangeRateText";
 import { LeaveQuestion } from "#/components/LeaveQuestion";
 import { MoneyText } from "#/components/MoneyText";
 import { Page } from "#/components/Page";
+import { Panel } from "#/components/Panel";
 import { Section } from "#/components/Section";
 import { SubmitButton } from "#/components/SubmitButton";
 import { Button } from "#/components/ui/button";
@@ -130,7 +131,7 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 		<form
 			ref={form}
 			noValidate
-			className="grid max-w-268 gap-8"
+			className="grid max-w-268 gap-5"
 			onSubmit={(event) => {
 				event.preventDefault();
 				save();
@@ -143,7 +144,7 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 			}}
 		>
 			{/* What is typed now would not be in the order. */}
-			<div inert={saving} className="grid gap-8">
+			<div inert={saving} className="grid gap-5">
 				<Section title="Customer and delivery">
 					<div className="grid max-w-160 gap-4">
 						<CustomerChoice
@@ -188,7 +189,7 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 					</div>
 				</Section>
 			</div>
-			<div className="grid gap-4 border-t border-line pt-3.5">
+			<Panel className="grid gap-4 py-3.5">
 				{refused.rest != null && (
 					<ErrorAlert error={refused.rest}>
 						{refused.rest instanceof ApiError && refused.rest.code === "order.key_already_used" && (
@@ -219,7 +220,7 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 						Create order
 					</SubmitButton>
 				</div>
-			</div>
+			</Panel>
 			<LeaveQuestion
 				title="Discard this order?"
 				isTyped={() => !saved.current && isTyped(values, given)}

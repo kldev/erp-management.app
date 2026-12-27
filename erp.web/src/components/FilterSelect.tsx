@@ -1,21 +1,28 @@
 import { useId } from "react";
+import { Label } from "#/components/ui/label";
 
 type Props<T extends string> = {
 	label: string;
 	value: T | undefined;
 	names: Record<T, string>;
 	onChange: (value: T | undefined) => void;
+	/** The label is above, like in the fields next to it. */
+	above?: boolean;
 };
 
 /** A filter with a few known values. The select of the browser also works well on a phone. */
-export function FilterSelect<T extends string>({ label, value, names, onChange }: Props<T>) {
+export function FilterSelect<T extends string>({ label, value, names, onChange, above }: Props<T>) {
 	const id = useId();
 	const values = Object.keys(names) as T[];
 	return (
-		<div className="flex items-center gap-2">
-			<label htmlFor={id} className="text-muted-foreground">
-				{label}
-			</label>
+		<div className={above ? "grid gap-1.5" : "flex items-center gap-2"}>
+			{above ? (
+				<Label htmlFor={id}>{label}</Label>
+			) : (
+				<label htmlFor={id} className="text-muted-foreground">
+					{label}
+				</label>
+			)}
 			<select
 				id={id}
 				value={value ?? ""}

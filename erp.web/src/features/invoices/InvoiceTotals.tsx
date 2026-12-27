@@ -17,12 +17,12 @@ export function InvoiceTotals({ totals: saved, expected }: Props) {
 	return (
 		<Section title="VAT summary">
 			{expected && (
-				<p className="max-w-160">
+				<p className="max-w-160 pt-4">
 					The invoice will be sent with these sums. The lines above still have the VAT from the
 					moment the draft was saved.
 				</p>
 			)}
-			<div className="max-w-160">
+			<div>
 				{/* Next to the menu the column in PLN fits only on a large screen. */}
 				<div className={totals.vatInPln ? "max-lg:hidden" : undefined}>
 					<TotalsTable totals={totals} />
@@ -60,7 +60,7 @@ function TotalsTable({ totals }: { totals: InvoiceTotalsResponse }) {
 					<SumCells sums={rate} />
 				</tr>
 			))}
-			<tr className="font-semibold">
+			<tr data-total>
 				<td>Total</td>
 				<SumCells sums={totals} />
 			</tr>
@@ -79,16 +79,13 @@ function SumCells({ sums }: { sums: Sums }) {
 /** On a phone one amount under another. */
 function TotalsList({ totals }: { totals: InvoiceTotalsResponse }) {
 	return (
-		<ul
-			aria-label="VAT summary"
-			className={`border-t border-line ${totals.vatInPln ? "lg:hidden" : "md:hidden"}`}
-		>
+		<ul aria-label="VAT summary" className={`${totals.vatInPln ? "lg:hidden" : "md:hidden"}`}>
 			{totals.rates.map((rate) => (
-				<li key={keyOf(rate)} className="border-b py-2.5">
+				<li key={keyOf(rate)} className="border-b py-2.5 last:border-b-0">
 					<SumRows name={<VatRateText value={rate.vatRate} basis={rate.taxBasis} />} sums={rate} />
 				</li>
 			))}
-			<li className="border-b py-2.5 font-semibold">
+			<li className="border-b py-2.5 last:border-b-0 font-semibold">
 				<SumRows name="Total" sums={totals} />
 			</li>
 		</ul>

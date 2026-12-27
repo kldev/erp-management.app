@@ -4,8 +4,7 @@ import type {
 	InvoiceStatus,
 	SentInvoiceResponse,
 } from "../../src/api/generated/models";
-import { send, signIn } from "./accounts";
-import { ADMIN } from "./settings";
+import { administrator, send } from "./accounts";
 
 type NewInvoice = {
 	customer: { id: string };
@@ -60,12 +59,15 @@ export async function addInvoice({
 			},
 		],
 	};
-	return move(await send(await signIn(ADMIN), "POST", "/api/invoices", invoice), status);
+	return move(await send(await administrator(), "POST", "/api/invoices", invoice), status);
 }
 
 export async function addOrderInvoice(order: { id: string }, status: InvoiceStatus = "draft") {
 	const invoice = { orderId: order.id, dueDate: dayFromToday(14) };
-	return move(await send(await signIn(ADMIN), "POST", "/api/invoices/from-order", invoice), status);
+	return move(
+		await send(await administrator(), "POST", "/api/invoices/from-order", invoice),
+		status,
+	);
 }
 
 /** Somebody else moves an invoice. */
@@ -74,18 +76,18 @@ export async function moveInvoice(
 	name: "send" | "pay" | "cancel",
 	version: number,
 ) {
-	await send(await signIn(ADMIN), "POST", `/api/invoices/${id}/${name}`, { version });
+	await send(await administrator(), "POST", `/api/invoices/${id}/${name}`, { version });
 }
 
 /** Somebody else changes a draft. */
 export async function changeDueDate({ id }: { id: string }, dueDate: string, version: number) {
-	await send(await signIn(ADMIN), "PUT", `/api/invoices/${id}/due-date`, { dueDate, version });
+	await send(await administrator(), "PUT", `/api/invoices/${id}/due-date`, { dueDate, version });
 }
 
 /** The number of a draft is an empty text. */
 async function move(response: Response, status: InvoiceStatus) {
 	const { id, version }: CreatedResponse = await response.json();
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	let number = "";
 	for (const [index, name] of MOVES[status].entries()) {
 		const moved = await send(admin, "POST", `/api/invoices/${id}/${name}`, {

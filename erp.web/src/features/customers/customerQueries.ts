@@ -23,6 +23,7 @@ import {
 	changeCustomerEmailFn,
 	changeCustomerPhoneFn,
 	confirmVatNumberFn,
+	countCustomersFn,
 	createCustomerFn,
 	getCustomerFn,
 	getCustomerVatNumberFn,
@@ -41,6 +42,14 @@ export function customersQuery(filters: CustomerFilters) {
 		// The browser does not ask again for what has just come with the page.
 		staleTime: 5_000,
 	});
+}
+
+/** The same for every page of the list. */
+export function customersTotalQuery({ page, ...filters }: CustomerFilters) {
+	return {
+		queryKey: [...CUSTOMERS_KEY, "total", filters],
+		queryFn: () => countCustomersFn({ data: filters }),
+	};
 }
 
 /** Only active customers, because others cannot have new documents. */

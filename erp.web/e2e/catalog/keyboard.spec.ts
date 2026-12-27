@@ -68,5 +68,5 @@ test("adds a category and a product and changes them without a mouse", async ({ 
 	await keyboard.press("Enter");
 	await expect(button("Activate product")).toBeFocused();
 	await expect(button("Activate product")).toBeEnabled();
-	await expect(page.getByText("Inactive", { exact: true })).toHaveCount(2);
+	await expect(page.getByRole("status", { name: "Status" })).toHaveText("Inactive");
 });

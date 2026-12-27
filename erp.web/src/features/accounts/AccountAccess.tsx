@@ -7,7 +7,6 @@ import { ErrorAlert } from "#/components/ErrorAlert";
 import { Section } from "#/components/Section";
 import { Button } from "#/components/ui/button";
 import type { AccountPartProps } from "#/features/accounts/AccountPage";
-import { AccountStatusMark } from "#/features/accounts/AccountStatusMark";
 import { useChangeStatus } from "#/features/accounts/accountQueries";
 
 type Props = AccountPartProps & { account: AccountResponse };
@@ -33,9 +32,6 @@ export function AccountAccess({ account, busy, onSaved, onStale }: Props) {
 	return (
 		<Section title="Access">
 			{change.error != null && !isStale(change.error) && <ErrorAlert error={change.error} />}
-			<div role="status">
-				<AccountStatusMark status={account.status} />
-			</div>
 			{/* One button for both, so it keeps the focus after the change. */}
 			<Button
 				variant="outline"

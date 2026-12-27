@@ -8,6 +8,7 @@ import { PRODUCTS_KEY } from "#/features/catalog/catalogQueries";
 import { MOVEMENTS_KEY } from "#/features/inventory/inventoryQueries";
 import {
 	changePurchaseFn,
+	countPurchasesFn,
 	createPurchaseFn,
 	deletePurchaseFn,
 	getPurchaseFn,
@@ -29,6 +30,14 @@ export function purchasesQuery(filters: PurchaseFilters) {
 		// The browser does not ask again for what has just come with the page.
 		staleTime: 5_000,
 	});
+}
+
+/** The same for every page of the list. */
+export function purchasesTotalQuery({ page, ...filters }: PurchaseFilters) {
+	return {
+		queryKey: [...PURCHASES_KEY, "total", filters],
+		queryFn: () => countPurchasesFn({ data: filters }),
+	};
 }
 
 export function latestPurchasesQuery(supplierId: string) {

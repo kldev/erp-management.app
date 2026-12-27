@@ -6,7 +6,10 @@
  */
 
 export type ListOrdersParams = {
-  /** Part of the number or of the name of the customer */
+  /**
+   * Part of the number or of the name of the customer
+   * @maxLength 200
+   */
   search?: string;
   /** Only orders in this status */
   status?: string;

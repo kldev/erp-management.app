@@ -7,13 +7,14 @@ import { DataState } from "#/components/DataState";
 import { FilterSelect } from "#/components/FilterSelect";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
+import { Panel } from "#/components/Panel";
 import { SearchField } from "#/components/SearchField";
 import { SuccessAlert } from "#/components/SuccessAlert";
 import { Table } from "#/components/Table";
 import { TaxNumberText } from "#/components/TaxNumberText";
 import { Button } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
-import { customersQuery } from "#/features/customers/customerQueries";
+import { customersQuery, customersTotalQuery } from "#/features/customers/customerQueries";
 import { type NewCustomer, NewCustomerDialog } from "#/features/customers/NewCustomerDialog";
 import { type CustomerFilters, SEARCH_LENGTH } from "#/features/customers/schemas";
 import { ACTIVE_NAMES } from "#/texts/active";
@@ -69,10 +70,7 @@ export function CustomersPage({ filters, onFilter }: Props) {
 					onChange={(status) => onFilter({ status })}
 				/>
 			</search>
-			<div
-				aria-busy={customers.isPlaceholderData}
-				className={customers.isPlaceholderData ? "opacity-60" : undefined}
-			>
+			<Panel busy={customers.isPlaceholderData}>
 				<DataState
 					query={customers}
 					isEmpty={({ items }) => items.length === 0}
@@ -97,12 +95,13 @@ export function CustomersPage({ filters, onFilter }: Props) {
 								page={filters.page}
 								rows={items.length}
 								hasMore={hasMore}
+								total={customersTotalQuery(filters)}
 								onPage={(page) => onFilter({ page })}
 							/>
 						</>
 					)}
 				</DataState>
-			</div>
+			</Panel>
 		</Page>
 	);
 }
@@ -138,7 +137,7 @@ function CustomerTable({ customers }: { customers: CustomerResponse[] }) {
 						{COUNTRY_NAMES[address.country]}
 					</td>
 					<td>
-						<ActiveMark active={active} />
+						<ActiveMark inList active={active} />
 					</td>
 				</tr>
 			))}
@@ -148,12 +147,12 @@ function CustomerTable({ customers }: { customers: CustomerResponse[] }) {
 
 function CustomerCards({ customers }: { customers: CustomerResponse[] }) {
 	return (
-		<ul aria-label="Customers" className="border-t border-line md:hidden">
+		<ul aria-label="Customers" className="md:hidden">
 			{customers.map(({ id, kind, name, taxNumber, address, active }) => (
-				<li key={id} className="grid gap-0.5 border-b py-2.5">
+				<li key={id} className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 					<div className="flex items-start justify-between gap-3">
 						<CustomerLink id={id}>{name}</CustomerLink>
-						<ActiveMark active={active} />
+						<ActiveMark inList active={active} />
 					</div>
 					<div className="flex items-start justify-between gap-3">
 						<span className="text-muted-foreground">{CUSTOMER_KIND_NAMES[kind]}</span>

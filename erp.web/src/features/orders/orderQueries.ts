@@ -3,6 +3,7 @@ import type { CreateOrderRequest, MoneyBody, PreviewOrderRequest } from "#/api/g
 import { PRODUCTS_KEY } from "#/features/catalog/catalogQueries";
 import { MOVEMENTS_KEY } from "#/features/inventory/inventoryQueries";
 import {
+	countOrdersFn,
 	createOrderFn,
 	getOrderFn,
 	listLatestOrdersFn,
@@ -23,6 +24,14 @@ export function ordersQuery(filters: OrderFilters) {
 		// The browser does not ask again for what has just come with the page.
 		staleTime: 5_000,
 	});
+}
+
+/** The same for every page of the list. */
+export function ordersTotalQuery({ page, ...filters }: OrderFilters) {
+	return {
+		queryKey: [...ORDERS_KEY, "total", filters],
+		queryFn: () => countOrdersFn({ data: filters }),
+	};
 }
 
 export function latestOrdersQuery(customerId: string) {

@@ -72,9 +72,9 @@ function InvoiceTable({ invoices, ofOne }: Props) {
 
 function InvoiceCards({ invoices, ofOne }: Props) {
 	return (
-		<ul aria-label="Invoices" className="border-t border-line md:hidden">
+		<ul aria-label="Invoices" className="md:hidden">
 			{invoices.map((invoice) => (
-				<li key={invoice.id} className="grid gap-0.5 border-b py-2.5">
+				<li key={invoice.id} className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 					<div className="flex items-start justify-between gap-3">
 						<InvoiceLink {...invoice} />
 						<InvoiceStatusMark {...invoice} />

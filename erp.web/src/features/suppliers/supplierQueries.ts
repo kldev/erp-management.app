@@ -20,6 +20,7 @@ import {
 	changeSupplierDetailsFn,
 	changeSupplierEmailFn,
 	changeSupplierPhoneFn,
+	countSuppliersFn,
 	createSupplierFn,
 	getSupplierFn,
 	listSuppliersFn,
@@ -36,6 +37,14 @@ export function suppliersQuery(filters: SupplierFilters) {
 		// The browser does not ask again for what has just come with the page.
 		staleTime: 5_000,
 	});
+}
+
+/** The same for every page of the list. */
+export function suppliersTotalQuery({ page, ...filters }: SupplierFilters) {
+	return {
+		queryKey: [...SUPPLIERS_KEY, "total", filters],
+		queryFn: () => countSuppliersFn({ data: filters }),
+	};
 }
 
 /** Only active suppliers, because others cannot have new purchases. */

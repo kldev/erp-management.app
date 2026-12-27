@@ -5,13 +5,18 @@ import { DataState } from "#/components/DataState";
 import { DeletedNotice } from "#/components/DeletedNotice";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
+import { Panel } from "#/components/Panel";
 import { SearchField } from "#/components/SearchField";
 import { StatusTabs } from "#/components/StatusTabs";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
 import { CustomerFilter } from "#/features/customers/CustomerFilter";
 import { InvoiceRows } from "#/features/invoices/InvoiceRows";
-import { DELETED_INVOICE_KEY, invoicesQuery } from "#/features/invoices/invoiceQueries";
+import {
+	DELETED_INVOICE_KEY,
+	invoicesQuery,
+	invoicesTotalQuery,
+} from "#/features/invoices/invoiceQueries";
 import { type InvoiceFilters, SEARCH_LENGTH } from "#/features/invoices/schemas";
 import { INVOICE_VIEW_NAMES } from "#/texts/invoices";
 
@@ -64,10 +69,7 @@ export function InvoicesPage({ filters, onFilter }: Props) {
 					<Link {...tab} to="/invoices" search={{ ...filters, status, page: undefined }} />
 				)}
 			</StatusTabs>
-			<div
-				aria-busy={invoices.isPlaceholderData}
-				className={invoices.isPlaceholderData ? "opacity-60" : undefined}
-			>
+			<Panel busy={invoices.isPlaceholderData}>
 				<DataState
 					query={invoices}
 					isEmpty={({ items }) => items.length === 0}
@@ -91,12 +93,13 @@ export function InvoicesPage({ filters, onFilter }: Props) {
 								page={filters.page}
 								rows={items.length}
 								hasMore={hasMore}
+								total={invoicesTotalQuery(filters)}
 								onPage={(page) => onFilter({ page })}
 							/>
 						</>
 					)}
 				</DataState>
-			</div>
+			</Panel>
 		</Page>
 	);
 }

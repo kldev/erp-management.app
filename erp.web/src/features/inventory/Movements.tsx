@@ -10,7 +10,7 @@ import { Section } from "#/components/Section";
 import { Table } from "#/components/Table";
 import { Button } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
-import { movementsQuery } from "#/features/inventory/inventoryQueries";
+import { movementsQuery, movementsTotalQuery } from "#/features/inventory/inventoryQueries";
 import { PurchaseLink } from "#/features/purchases/PurchaseLink";
 import { MOVEMENT_TYPE_NAMES } from "#/texts/inventory";
 
@@ -48,7 +48,13 @@ export function Movements({ productId, page, onPage }: Props) {
 						<>
 							<MovementTable movements={items} />
 							<MovementCards movements={items} />
-							<Paging page={page} rows={items.length} hasMore={hasMore} onPage={onPage} />
+							<Paging
+								page={page}
+								rows={items.length}
+								hasMore={hasMore}
+								total={movementsTotalQuery(productId)}
+								onPage={onPage}
+							/>
 						</>
 					)}
 				</DataState>
@@ -95,9 +101,9 @@ function MovementTable({ movements }: RowsProps) {
 
 function MovementCards({ movements }: RowsProps) {
 	return (
-		<ul aria-label="Movements" className="border-t border-line md:hidden">
+		<ul aria-label="Movements" className="md:hidden">
 			{movements.map((movement) => (
-				<li key={movement.id} className="grid gap-0.5 border-b py-2.5">
+				<li key={movement.id} className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 					<div className="flex items-start justify-between gap-3">
 						<span>{MOVEMENT_TYPE_NAMES[movement.type]}</span>
 						<span className="font-semibold">

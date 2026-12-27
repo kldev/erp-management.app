@@ -71,9 +71,9 @@ function LineTable({ lines }: Numbered) {
 
 function LineCards({ lines }: Numbered) {
 	return (
-		<ul aria-label="Lines" className="border-t border-line lg:hidden">
+		<ul aria-label="Lines" className="lg:hidden">
 			{lines.map((line) => (
-				<li key={line.position} className="grid gap-0.5 border-b py-2.5">
+				<li key={line.position} className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 					<LineName line={line} />
 					<div className="flex flex-wrap justify-between gap-x-3">
 						<span>

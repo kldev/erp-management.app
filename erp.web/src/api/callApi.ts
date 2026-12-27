@@ -7,6 +7,8 @@ export type Incoming = {
 	apiUrl: string;
 	/** Reads a header of the browser's request. */
 	header: (name: string) => string | undefined;
+	/** Where the browser connected from. */
+	address?: string;
 	/** Passes a cookie of the API on to the browser. */
 	setCookie: (cookie: string) => void;
 	timeoutMs?: number;
@@ -49,6 +51,10 @@ function headersFor(init: RequestInit, incoming: Incoming) {
 		if (value !== undefined) {
 			headers.set(name, value);
 		}
+	}
+	// Otherwise the API would count the failed sign-ins of everybody together.
+	if (incoming.address) {
+		headers.set("X-Forwarded-For", incoming.address);
 	}
 	const session = incoming
 		.header("Cookie")

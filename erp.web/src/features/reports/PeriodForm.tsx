@@ -1,15 +1,21 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
 import { DateField } from "#/components/DateField";
 import { daySchema } from "#/components/daySchema";
 import { dayText } from "#/components/days";
-import { Button } from "#/components/ui/button";
-import { commonPeriods, type Period } from "#/features/reports/period";
+import { IconButton } from "#/components/IconButton";
+import { Button, buttonVariants } from "#/components/ui/button";
+import { isSamePeriod, type Period, periodText, stepsFrom } from "#/features/reports/period";
 
 type Texts = Partial<Record<keyof Period, string>>;
 
+/** Reports with their period in the address. */
+export type PeriodPage = "/reports/purchases" | "/reports/sales";
+
 type Props = {
+	page: PeriodPage;
 	period: Period;
 	/** Why the server refused this period. */
 	refused: Texts;
@@ -23,8 +29,8 @@ const FIELDS = [
 
 const typedOf = ({ from, to }: Period) => ({ from: dayText(from), to: dayText(to) });
 
-/** Two dates to type, and the most common periods as links. */
-export function PeriodForm({ period, refused, onChoose }: Props) {
+/** Months one after another, the whole year, and two dates to type for any other period. */
+export function PeriodForm({ page, period, refused, onChoose }: Props) {
 	const element = useRef<HTMLFormElement>(null);
 	const [shown, setShown] = useState(period);
 	const [typed, setTyped] = useState(() => typedOf(period));
@@ -51,6 +57,7 @@ export function PeriodForm({ period, refused, onChoose }: Props) {
 
 	return (
 		<div className="grid gap-3">
+			<PeriodSteps page={page} period={period} onChoose={onChoose} />
 			<form
 				ref={element}
 				noValidate
@@ -76,25 +83,58 @@ export function PeriodForm({ period, refused, onChoose }: Props) {
 					Show
 				</Button>
 			</form>
-			<nav aria-label="Common periods" className="flex flex-wrap gap-x-4 gap-y-1">
-				{commonPeriods().map(({ name, period: { from, to } }) => {
-					const current = from === period.from && to === period.to;
-					return (
-						<Link
-							key={name}
-							to="/reports/sales"
-							search={{ from, to }}
-							aria-current={current ? "true" : undefined}
-							className={cn(
-								"py-1 font-medium text-primary hover:underline",
-								current && "underline",
-							)}
-						>
-							{name}
-						</Link>
-					);
-				})}
-			</nav>
 		</div>
+	);
+}
+
+function PeriodSteps({ page, period, onChoose }: Pick<Props, "page" | "period" | "onChoose">) {
+	const { previous, next, current, year } = stepsFrom(period);
+	return (
+		<nav aria-label="Months" className="flex flex-wrap items-center gap-2">
+			{/* A button that has just become unavailable keeps the focus. */}
+			<IconButton
+				label="Previous month"
+				disabled={!previous}
+				focusableWhenDisabled
+				onClick={() => previous && onChoose(previous)}
+			>
+				<ChevronLeft aria-hidden />
+			</IconButton>
+			{/* As wide as the longest text, so the buttons stay under the mouse. */}
+			<p
+				role="status"
+				className="w-56 text-center font-semibold max-sm:order-first max-sm:w-full max-sm:text-left"
+			>
+				{periodText(period)}
+			</p>
+			<IconButton
+				label="Next month"
+				disabled={!next}
+				focusableWhenDisabled
+				onClick={() => next && onChoose(next)}
+			>
+				<ChevronRight aria-hidden />
+			</IconButton>
+			<PeriodLink page={page} name="Current month" to={current} shown={period} />
+			<PeriodLink page={page} name={`Whole year ${year.name}`} to={year.period} shown={period} />
+		</nav>
+	);
+}
+
+type LinkProps = { page: PeriodPage; name: string; to: Period; shown: Period };
+
+function PeriodLink({ page, name, to, shown }: LinkProps) {
+	return (
+		<Link
+			to={page}
+			search={to}
+			aria-current={isSamePeriod(to, shown) ? "true" : undefined}
+			className={cn(
+				buttonVariants({ variant: "outline" }),
+				"aria-[current]:border-primary aria-[current]:text-primary",
+			)}
+		>
+			{name}
+		</Link>
 	);
 }

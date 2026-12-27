@@ -10,10 +10,12 @@ import type {
   ChangeSupplierEmailRequest,
   ChangeSupplierPhoneRequest,
   ChunkSupplierResponse,
+  CountSuppliersParams,
   CreateSupplierRequest,
   CreatedResponse,
   ListSuppliersParams,
   SupplierResponse,
+  TotalResponse,
   VersionRequest,
   VersionResponse
 } from '../../models';
@@ -95,6 +97,37 @@ export const createSupplier = async (createSupplierRequest: CreateSupplierReques
   {
     ...options,
     ...jsonRequestOptions('POST', createSupplierRequest, options?.headers)
+  }
+);}
+
+
+export const getCountSuppliersUrl = (params?: CountSuppliersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/suppliers/count?${stringifiedParams}` : `/api/suppliers/count`
+}
+
+/**
+ * The total that the list leaves out, for the same filters. Counted only when asked for. Requires `suppliers.manage`.
+ * @summary Count suppliers
+ */
+export const countSuppliers = async (params?: CountSuppliersParams, options?: Parameters<typeof request>[1]): Promise<TotalResponse> => {
+
+  return request<TotalResponse>(getCountSuppliersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

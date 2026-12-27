@@ -1,6 +1,6 @@
 import type { Permission } from "#/api/generated/models";
 
-/** The page above, e.g. the list of a card. */
+/** The page above, e.g. the list of a card or of the reports. */
 type Parent = {
 	title: string;
 	to:
@@ -10,6 +10,7 @@ type Parent = {
 		| "/invoices"
 		| "/products"
 		| "/purchases"
+		| "/reports"
 		| "/suppliers";
 };
 

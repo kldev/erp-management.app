@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import type { Role } from "../../src/api/generated/models";
-import { addPerson, send, signIn } from "../support/accounts";
+import { addPerson, administrator, send } from "../support/accounts";
 import { addCategory, addProduct, adjustStock, changeProduct } from "../support/catalog";
 import { addCustomer } from "../support/customers";
 import { inEuro, withoutExchangeRate } from "../support/exchangeRates";
 import { SignInScreen } from "../support/SignInScreen";
-import { ADMIN } from "../support/settings";
 
 const ownName = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 
@@ -210,7 +209,7 @@ test("shows which product is no longer sold", async ({ page }) => {
 	await choose(page, "product", chair.sku);
 	await expect(total).toHaveText("Net total259.98 PLN");
 
-	await send(await signIn(ADMIN), "POST", `/api/products/${chair.id}/deactivate`, { version: 1 });
+	await send(await administrator(), "POST", `/api/products/${chair.id}/deactivate`, { version: 1 });
 	await create.click();
 	await expect(alert).toContainText("One of the products is no longer sold.");
 	await expect(lines.nth(1)).toContainText("This product is no longer sold. Remove it.");

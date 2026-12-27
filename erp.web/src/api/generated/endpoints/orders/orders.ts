@@ -6,12 +6,14 @@
  */
 import type {
   ChunkOrderSummaryResponse,
+  CountOrdersParams,
   CreateOrderRequest,
   CreatedOrderResponse,
   ListOrdersParams,
   OrderResponse,
   PreviewOrderRequest,
   PreviewOrderResponse,
+  TotalResponse,
   VersionRequest,
   VersionResponse
 } from '../../models';
@@ -93,6 +95,37 @@ export const createOrder = async (createOrderRequest: CreateOrderRequest, option
   {
     ...options,
     ...jsonRequestOptions('POST', createOrderRequest, options?.headers)
+  }
+);}
+
+
+export const getCountOrdersUrl = (params?: CountOrdersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/orders/count?${stringifiedParams}` : `/api/orders/count`
+}
+
+/**
+ * The total that the list leaves out, for the same filters. Counted only when asked for. Requires `orders.read`.
+ * @summary Count orders
+ */
+export const countOrders = async (params?: CountOrdersParams, options?: Parameters<typeof request>[1]): Promise<TotalResponse> => {
+
+  return request<TotalResponse>(getCountOrdersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

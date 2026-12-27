@@ -22,7 +22,7 @@ export function ProductDetails({ product }: { product: ProductResponse }) {
 	return (
 		<div className="max-w-160">
 			<Section title="Details">
-				<dl className="divide-y border-b">
+				<dl className="-my-2.5 divide-y">
 					{rows.map(([name, value]) => (
 						<div key={name} className="grid gap-x-2 py-2 sm:grid-cols-[9rem_1fr]">
 							<dt className="text-muted-foreground">{name}</dt>

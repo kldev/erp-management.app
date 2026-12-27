@@ -5,7 +5,11 @@ import { SalesReportPage } from "#/features/reports/SalesReportPage";
 import { loadPage } from "#/features/shell/loadPage";
 
 export const Route = createFileRoute("/_app/reports/sales")({
-	staticData: { title: "Sales", group: "Reports", permission: "reports.read" },
+	staticData: {
+		title: "Sales",
+		parent: { title: "Reports", to: "/reports" },
+		permission: "reports.read",
+	},
 	validateSearch: periodSearchSchema,
 	loaderDeps: ({ search }) => search,
 	loader: ({ context: { queryClient }, deps }) =>

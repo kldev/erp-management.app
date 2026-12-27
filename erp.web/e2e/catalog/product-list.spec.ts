@@ -158,6 +158,7 @@ test("a very wide screen does not pull the columns apart", async ({ page }) => {
 	const table = await page.getByRole("table", { name: "Products" }).boundingBox();
 	const add = await page.getByRole("button", { name: "New product" }).boundingBox();
 	expect(table?.width).toBeLessThanOrEqual(1280);
-	// The button ends where the table does.
-	expect((add?.x ?? 0) + (add?.width ?? 0)).toBeCloseTo((table?.x ?? 0) + (table?.width ?? 0), 0);
+	// The button ends where the box around the table does, one line further.
+	const end = (table?.x ?? 0) + (table?.width ?? 0) + 1;
+	expect((add?.x ?? 0) + (add?.width ?? 0)).toBeCloseTo(end, 0);
 });

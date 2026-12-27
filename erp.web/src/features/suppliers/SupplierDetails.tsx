@@ -17,7 +17,7 @@ type Props = {
 export function SupplierDetails({ supplier, actions, children }: Props) {
 	return (
 		<Section title="Details">
-			<div className="divide-y border-b">
+			<div className="-my-2.5 divide-y">
 				<DetailPart action={actions.details}>
 					<DetailRow name="Name">{supplier.name}</DetailRow>
 					<DetailRow name="Tax number">

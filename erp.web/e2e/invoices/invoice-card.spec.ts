@@ -23,7 +23,7 @@ const NUMBER = /^INV-\d{4}-\d{5}$/;
 
 const card = (page: Page) => ({
 	heading: page.getByRole("heading", { level: 1 }),
-	status: page.getByRole("region", { name: "Status" }).getByRole("status").last(),
+	status: page.getByRole("status", { name: "Status" }),
 	send: page.getByRole("button", { name: "Send invoice" }),
 	pay: page.getByRole("button", { name: "Mark as paid" }),
 	cancel: page.getByRole("button", { name: "Cancel invoice" }),

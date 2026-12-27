@@ -17,7 +17,8 @@ const row = (page: Page, name: string) => {
 		line,
 		rename: line.getByRole("button", { name: "Rename" }),
 		deactivate: line.getByRole("button", { name: "Deactivate" }),
-		activate: line.getByRole("button", { name: "Activate" }),
+		// With the name of the category after it.
+		activate: line.getByRole("button", { name: /^Activate/ }),
 	};
 };
 

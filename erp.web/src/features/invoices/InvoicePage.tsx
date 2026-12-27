@@ -13,7 +13,9 @@ import { OrderLink } from "#/components/OrderLink";
 import { Page } from "#/components/Page";
 import { Section } from "#/components/Section";
 import { TaxNumberText } from "#/components/TaxNumberText";
+import { TitleStatus } from "#/components/TitleStatus";
 import { VatNumberMark } from "#/components/VatNumberMark";
+import { HistoryDialog } from "#/features/audit/HistoryDialog";
 import { useCan } from "#/features/auth/authQueries";
 import { CustomerName } from "#/features/customers/CustomerName";
 import { ExportEvidence } from "#/features/invoices/ExportEvidence";
@@ -24,7 +26,7 @@ import { invoiceQuery } from "#/features/invoices/invoiceQueries";
 import { COUNTRY_NAMES } from "#/texts/countries";
 
 /** On a wide screen longer rows would only be harder to read. */
-const COLUMNS = "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]";
+const COLUMNS = "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]";
 
 export function InvoicePage({ id }: { id: string }) {
 	const invoice = useQuery(invoiceQuery(id));
@@ -35,20 +37,31 @@ export function InvoicePage({ id }: { id: string }) {
 	return (
 		<Page
 			title={invoice.data ? (invoice.data.number ?? "Draft invoice") : "Invoice"}
-			beside={invoice.data && <InvoiceStatusMark {...invoice.data} />}
+			card
+			beside={
+				invoice.data && (
+					<TitleStatus>
+						<InvoiceStatusMark {...invoice.data} />
+					</TitleStatus>
+				)
+			}
+			actions={invoice.data && <HistoryDialog record="invoice" id={id} />}
 		>
 			<DataState query={invoice}>
 				{(current) => (
-					<div className="grid max-w-268 gap-8">
+					<div className="grid gap-5">
 						<div className={canManage ? COLUMNS : undefined}>
 							<InvoiceDetails invoice={current} />
-							{canManage && (
-								<InvoiceActions
-									invoice={current}
-									loading={invoice.isFetching}
-									onRead={async () => (await invoice.refetch()).data}
-								/>
-							)}
+							{/* On a phone what to do comes before the details. */}
+							<div className="empty:hidden max-lg:order-first">
+								{canManage && (
+									<InvoiceActions
+										invoice={current}
+										loading={invoice.isFetching}
+										onRead={async () => (await invoice.refetch()).data}
+									/>
+								)}
+							</div>
 						</div>
 						<InvoiceLines lines={current.lines} />
 						<InvoiceTotals totals={current.totals} expected={current.expectedTotals} />

@@ -33,6 +33,9 @@ test("the total is the sum of the categories", async ({ page }) => {
 	await new SignInScreen(page).signIn(await addPerson("finance"));
 	const values = page.getByRole("table", { name: "Stock value" }).locator("td:last-child");
 	await expect(values.last()).toBeVisible();
+	// The same sum is above the table.
+	const value = page.locator("dl > div").filter({ hasText: "Value" }).getByRole("definition");
+	await expect(value).toHaveText((await values.last().textContent()) ?? "");
 
 	const amounts = (await values.allTextContents()).map((text) =>
 		Math.round(Number(text.replace(/[^\d.]/g, "")) * 100),

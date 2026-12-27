@@ -10,6 +10,8 @@ import { NotFoundPage } from "#/components/NotFoundPage";
 import { OrderStatusMark } from "#/components/OrderStatusMark";
 import { Page } from "#/components/Page";
 import { Section } from "#/components/Section";
+import { TitleStatus } from "#/components/TitleStatus";
+import { HistoryDialog } from "#/features/audit/HistoryDialog";
 import { useCan } from "#/features/auth/authQueries";
 import { CustomerName } from "#/features/customers/CustomerName";
 import { CreatedNotice } from "#/features/orders/CreatedNotice";
@@ -19,7 +21,7 @@ import { OrderLines } from "#/features/orders/OrderLines";
 import { orderQuery } from "#/features/orders/orderQueries";
 
 /** On a wide screen longer rows would only be harder to read. */
-const COLUMNS = "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]";
+const COLUMNS = "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]";
 
 export function OrderPage({ id }: { id: string }) {
 	const order = useQuery(orderQuery(id));
@@ -30,22 +32,33 @@ export function OrderPage({ id }: { id: string }) {
 	return (
 		<Page
 			title={order.data?.number ?? "Order"}
-			beside={order.data && <OrderStatusMark status={order.data.status} />}
+			card
+			beside={
+				order.data && (
+					<TitleStatus>
+						<OrderStatusMark status={order.data.status} />
+					</TitleStatus>
+				)
+			}
+			actions={order.data && <HistoryDialog record="order" id={id} />}
 		>
 			<CreatedNotice id={id} />
 			<DataState query={order}>
 				{(current) => (
-					<div className="grid max-w-268 gap-8">
+					<div className="grid gap-5">
 						<div className={canManage || current.status !== "cancelled" ? COLUMNS : undefined}>
 							<OrderDetails order={current} />
-							<div className="grid min-w-0 gap-8">
-								{canManage && (
-									<OrderActions
-										order={current}
-										loading={order.isFetching}
-										onRead={() => order.refetch()}
-									/>
-								)}
+							{/* On a phone what to do comes before the details. */}
+							<div className="grid min-w-0 gap-5 max-lg:contents">
+								<div className="empty:hidden max-lg:order-first">
+									{canManage && (
+										<OrderActions
+											order={current}
+											loading={order.isFetching}
+											onRead={() => order.refetch()}
+										/>
+									)}
+								</div>
 								{current.status !== "cancelled" && (
 									<OrderInvoice order={current} onRead={() => order.refetch()} />
 								)}

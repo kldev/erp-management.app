@@ -18,6 +18,7 @@ import {
 	changeAccountFn,
 	changeRolesFn,
 	changeStatusFn,
+	countAccountsFn,
 	createAccountFn,
 	getAccountFn,
 	giveTemporaryPasswordFn,
@@ -38,6 +39,22 @@ export function accountsQuery(filters: AccountFilters) {
 		// The browser does not ask again for what has just come with the page.
 		staleTime: 5_000,
 	});
+}
+
+/** The same for every page of the list. */
+export function accountsTotalQuery({ page, ...filters }: AccountFilters) {
+	return {
+		queryKey: [...ACCOUNTS_KEY, "total", filters],
+		queryFn: () => countAccountsFn({ data: filters }),
+	};
+}
+
+/** Also blocked accounts, because what they did stays. */
+export function accountChoiceQuery(search: string | undefined) {
+	return {
+		queryKey: [...ACCOUNTS_KEY, "choice", search],
+		queryFn: () => listAccountsFn({ data: { search } }),
+	};
 }
 
 export function accountQuery(id: string) {

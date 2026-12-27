@@ -28,7 +28,7 @@ const PERIODS = [
 export function ReceivablesPage() {
 	const report = useQuery(receivablesQuery);
 	return (
-		<Page title="Receivables">
+		<Page title="Receivables" narrow>
 			<DataState
 				query={report}
 				isEmpty={({ customers }) => customers.length === 0}
@@ -108,9 +108,9 @@ const isZero = (amount: string) => Number(amount) === 0;
 /** On a phone only the periods in which this customer has something to pay. */
 function CustomerList({ customers }: Props) {
 	return (
-		<ul aria-label="Customers" className="border-t border-line lg:hidden">
+		<ul aria-label="Customers" className="lg:hidden">
 			{customers.map(({ id, name, amounts }) => (
-				<li key={id} className="grid gap-1 border-b py-2.5">
+				<li key={id} className="grid gap-1 border-b py-2.5 last:border-b-0">
 					<div className="flex flex-wrap items-start justify-between gap-x-3">
 						<span className="wrap-anywhere">
 							<CustomerName id={id}>{name}</CustomerName>

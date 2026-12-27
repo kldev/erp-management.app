@@ -35,7 +35,7 @@ onEachDevice(() => {
 		await new SignInScreen(page).signIn(ADMIN);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(account.name);
 		await check(page, "account");
-		await page.getByRole("button", { name: "Block account" }).click();
+		await page.getByRole("button", { name: "Block account", exact: true }).click();
 		await expect(page.getByRole("alertdialog")).toBeVisible();
 		await check(page, "question before blocking");
 		await page.getByRole("button", { name: "Keep active" }).click();

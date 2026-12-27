@@ -7,6 +7,7 @@ import {
 	changeSupplierDetails,
 	changeSupplierEmail,
 	changeSupplierPhone,
+	countSuppliers,
 	createSupplier,
 	deactivateSupplier,
 	getSupplier,
@@ -31,6 +32,12 @@ export const listSuppliersFn = createServerFn({ method: "GET" })
 			active: status && status === "active",
 			...pageParams(page),
 		}),
+	);
+
+export const countSuppliersFn = createServerFn({ method: "GET" })
+	.validator(supplierFiltersSchema)
+	.handler(({ data: { search, status } }) =>
+		countSuppliers({ search, active: status && status === "active" }),
 	);
 
 export const createSupplierFn = createServerFn({ method: "POST" })

@@ -8,6 +8,8 @@ import { DataState } from "#/components/DataState";
 import { NotFoundPage } from "#/components/NotFoundPage";
 import { Page } from "#/components/Page";
 import { StaleNotice } from "#/components/StaleNotice";
+import { TitleStatus } from "#/components/TitleStatus";
+import { HistoryDialog } from "#/features/audit/HistoryDialog";
 import { useCan } from "#/features/auth/authQueries";
 import { productQuery, useIsChangingProduct } from "#/features/catalog/catalogQueries";
 import { ProductDetails } from "#/features/catalog/ProductDetails";
@@ -24,7 +26,7 @@ type Props = {
 };
 
 /** On a wide screen longer fields would only be harder to read. */
-const COLUMNS = "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]";
+const COLUMNS = "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]";
 
 export function ProductPage({ id, page, onPage }: Props) {
 	const product = useQuery(productQuery(id));
@@ -35,11 +37,19 @@ export function ProductPage({ id, page, onPage }: Props) {
 	return (
 		<Page
 			title={product.data?.name ?? "Product"}
-			beside={product.data && <ActiveMark active={product.data.active} />}
+			card
+			beside={
+				product.data && (
+					<TitleStatus>
+						<ActiveMark active={product.data.active} />
+					</TitleStatus>
+				)
+			}
+			actions={product.data && <HistoryDialog record="product" id={id} />}
 		>
 			<DataState query={product}>
 				{(current) => (
-					<div className="grid max-w-268 gap-8">
+					<div className="grid gap-5">
 						{canManage ? (
 							<ProductCard
 								current={current}
@@ -91,7 +101,7 @@ function ProductCard({ current, loading, onLoad }: CardProps) {
 			{stale && <StaleNotice typed={typed} loading={loading} onLoad={load} />}
 			<div className={COLUMNS}>
 				<ProductDetailsForm key={loads} {...part} onTyping={setTyped} />
-				<div className="grid gap-8">
+				<div className="grid gap-5">
 					{/* The newest stock, not the one seen at first: nobody sends it back with a change. */}
 					<StockSection product={current} />
 					<ProductStatus {...part} />

@@ -10,6 +10,7 @@ export type Permission = typeof Permission[keyof typeof Permission];
 
 export const Permission = {
   accountsmanage: 'accounts.manage',
+  auditread: 'audit.read',
   catalogread: 'catalog.read',
   catalogmanage: 'catalog.manage',
   stockadjust: 'stock.adjust',

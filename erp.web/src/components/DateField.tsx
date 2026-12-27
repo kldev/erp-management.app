@@ -14,10 +14,12 @@ type Props = FieldTexts & {
 	/** What is typed, so a wrong date is not lost. The schema of the form reads it with daySchema. */
 	value: string;
 	onChange: (typed: string) => void;
+	/** What an empty field means. Without it an example of a date. */
+	placeholder?: string;
 };
 
 /** A date to type, or to choose from a calendar. */
-export function DateField({ name, value, onChange, ...texts }: Props) {
+export function DateField({ name, value, onChange, placeholder = "23 Oct 2026", ...texts }: Props) {
 	const [open, setOpen] = useState(false);
 	const [active, setActive] = useState("");
 	const markTyped = useMarkTyped();
@@ -46,7 +48,7 @@ export function DateField({ name, value, onChange, ...texts }: Props) {
 							{...control}
 							name={name}
 							autoComplete="off"
-							placeholder="23 Oct 2026"
+							placeholder={placeholder}
 							className="pr-9"
 							value={value}
 							onChange={(event) => onChange(event.target.value)}

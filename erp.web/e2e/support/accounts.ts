@@ -16,7 +16,7 @@ type NewAccount = { name: string; roles: Role[]; blocked?: boolean };
 /** An account nobody signs in to, e.g. a row of a list. */
 export async function addAccount({ name, roles, blocked }: NewAccount) {
 	const email = `${randomUUID()}@example.com`;
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const account: CreateAccountRequest = {
 		name,
 		email,
@@ -53,7 +53,7 @@ export async function rename(person: { email: string }, name: string) {
 }
 
 async function find({ email }: { email: string }) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const found = await fetch(`${API_URL}/api/accounts?search=${encodeURIComponent(email)}`, {
 		headers: { Cookie: admin },
 	});
@@ -70,7 +70,7 @@ export async function addNewcomer(...roles: Role[]): Promise<Person> {
 	const person = { name: "Ewa Nowak", email, password: "temporary-of-ewa" };
 	const { name, password: temporaryPassword } = person;
 	const account: CreateAccountRequest = { name, email, roles, temporaryPassword };
-	await send(await signIn(ADMIN), "POST", "/api/accounts", account);
+	await send(await administrator(), "POST", "/api/accounts", account);
 	return person;
 }
 
@@ -84,6 +84,14 @@ export async function addPerson(...roles: Role[]): Promise<Person> {
 	};
 	await send(await signIn(newcomer), "PUT", "/api/auth/password", change);
 	return person;
+}
+
+let session: Promise<string> | undefined;
+
+/** Signed in once in each process: checking a password is slow on purpose, and most data needs an administrator. */
+export function administrator() {
+	session ??= signIn(ADMIN);
+	return session;
 }
 
 /** Returns the session cookie. */

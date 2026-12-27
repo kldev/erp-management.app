@@ -3,7 +3,9 @@ import type { CategoryValueResponse, StockValueResponse } from "#/api/generated/
 import { DataState } from "#/components/DataState";
 import { groupThousands, MoneyText } from "#/components/MoneyText";
 import { Page } from "#/components/Page";
+import { Panel } from "#/components/Panel";
 import { Table } from "#/components/Table";
+import { Figures } from "#/features/reports/Figures";
 import { stockValueQuery } from "#/features/reports/reportQueries";
 
 export function StockValuePage() {
@@ -20,10 +22,19 @@ export function StockValuePage() {
 				empty="There are no goods in the warehouse."
 			>
 				{(data) => (
-					<div>
-						<ValueTable report={data} />
-						<ValueList report={data} />
-					</div>
+					<>
+						<Figures
+							items={[
+								{ name: "Value", value: <MoneyText value={data.value} /> },
+								{ name: "Products", value: groupThousands(String(data.products)) },
+								{ name: "Pieces", value: groupThousands(String(data.pieces)) },
+							]}
+						/>
+						<Panel>
+							<ValueTable report={data} />
+							<ValueList report={data} />
+						</Panel>
+					</>
 				)}
 			</DataState>
 		</Page>
@@ -51,7 +62,7 @@ function ValueTable({ report }: { report: StockValueResponse }) {
 					<SumCells sums={category} />
 				</tr>
 			))}
-			<tr className="font-semibold">
+			<tr data-total>
 				<td>Total</td>
 				<SumCells sums={report} />
 			</tr>
@@ -73,7 +84,7 @@ function SumCells({ sums: { products, pieces, value } }: { sums: Sums }) {
 
 function ValueList({ report }: { report: StockValueResponse }) {
 	return (
-		<ul aria-label="Stock value" className="border-t border-line md:hidden">
+		<ul aria-label="Stock value" className="md:hidden">
 			{report.categories.map((category) => (
 				<ValueItem key={category.id} name={category.name} sums={category} />
 			))}
@@ -84,7 +95,7 @@ function ValueList({ report }: { report: StockValueResponse }) {
 
 function ValueItem({ name, sums: { products, pieces, value } }: { name: string; sums: Sums }) {
 	return (
-		<li className="grid gap-0.5 border-b py-2.5">
+		<li className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 			<div className="flex flex-wrap items-start justify-between gap-x-3 font-semibold">
 				<span className="wrap-anywhere">{name}</span>
 				<MoneyText value={value} />

@@ -6,7 +6,10 @@
  */
 
 export type ListSuppliersParams = {
-  /** Part of the name, e-mail or tax number */
+  /**
+   * Part of the name, e-mail or tax number
+   * @maxLength 200
+   */
   search?: string;
   /** Only active or only inactive suppliers */
   active?: boolean;

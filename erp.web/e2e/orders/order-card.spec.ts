@@ -18,7 +18,7 @@ const TIME = /\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}/;
 
 const card = (page: Page) => ({
 	heading: page.getByRole("heading", { level: 1 }),
-	status: page.getByRole("region", { name: "Status" }).getByRole("status"),
+	status: page.getByRole("status", { name: "Status" }),
 	ship: page.getByRole("button", { name: "Mark as shipped" }),
 	deliver: page.getByRole("button", { name: "Mark as delivered" }),
 	cancel: page.getByRole("button", { name: "Cancel order" }),

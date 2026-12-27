@@ -8,7 +8,10 @@ import type { AccountStatus } from './accountStatus.ts';
 import type { Role } from './role.ts';
 
 export type ListAccountsParams = {
-  /** Part of the name or e-mail */
+  /**
+   * Part of the name or e-mail
+   * @maxLength 200
+   */
   search?: string;
   /** Only accounts with this status */
   status?: AccountStatus;

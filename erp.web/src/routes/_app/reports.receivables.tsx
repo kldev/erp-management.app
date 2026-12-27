@@ -4,7 +4,11 @@ import { receivablesQuery } from "#/features/reports/reportQueries";
 import { loadPage } from "#/features/shell/loadPage";
 
 export const Route = createFileRoute("/_app/reports/receivables")({
-	staticData: { title: "Receivables", group: "Reports", permission: "reports.read" },
+	staticData: {
+		title: "Receivables",
+		parent: { title: "Reports", to: "/reports" },
+		permission: "reports.read",
+	},
 	loader: ({ context: { queryClient } }) =>
 		loadPage(queryClient, "reports.read", () => queryClient.query(receivablesQuery)),
 	component: ReceivablesPage,

@@ -5,8 +5,8 @@ import type {
 	CreatedResponse,
 	CustomerResponse,
 } from "../../src/api/generated/models";
-import { send, signIn } from "./accounts";
-import { ADMIN, API_URL } from "./settings";
+import { administrator, send } from "./accounts";
+import { API_URL } from "./settings";
 
 type NewCustomer = Partial<CreateCustomerRequest> & { name: string; inactive?: boolean };
 
@@ -18,7 +18,7 @@ export const newTaxNumber = () => ({
 
 /** A company, unless the kind says otherwise. */
 export async function addCustomer({ inactive, ...given }: NewCustomer) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const customer: CreateCustomerRequest = {
 		kind: "company",
 		taxNumber: given.kind === "person" ? null : newTaxNumber(),
@@ -37,7 +37,7 @@ export async function addCustomer({ inactive, ...given }: NewCustomer) {
 
 /** Somebody else changes some of the data. */
 export async function changeCustomer({ id }: { id: string }, data: Partial<ChangeCustomerRequest>) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const found = await fetch(`${API_URL}/api/customers/${id}`, { headers: { Cookie: admin } });
 	const customer: CustomerResponse = await found.json();
 	const { kind, name, taxNumber, address, email, phone, version } = customer;

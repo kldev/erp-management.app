@@ -9,7 +9,7 @@ const card = (page: Page) => ({
 	role: (name: string) => page.getByRole("checkbox", { name }),
 	saveRoles: page.getByRole("button", { name: "Save roles" }),
 	saved: page.getByText("Saved", { exact: true }),
-	block: page.getByRole("button", { name: "Block account" }),
+	block: page.getByRole("button", { name: "Block account", exact: true }),
 	unblock: page.getByRole("button", { name: "Unblock account" }),
 	question: page.getByRole("alertdialog"),
 	load: page.getByRole("button", { name: "Load current data" }),
@@ -56,7 +56,7 @@ test("each part saves on its own and leaves the others as they are", async ({ pa
 	await name.fill("Ewa Kowalska");
 	await role("Sales").check();
 	await block.click();
-	await question.getByRole("button", { name: "Block account" }).click();
+	await question.getByRole("button", { name: "Block account", exact: true }).click();
 	await expect(unblock).toBeVisible();
 	await expect(name).toHaveValue("Ewa Kowalska");
 	await expect(role("Sales")).toBeChecked();
@@ -94,10 +94,10 @@ test("blocking asks first and ends the sessions of the person", async ({ page, b
 	await expect(block).toBeFocused();
 
 	await block.click();
-	await question.getByRole("button", { name: "Block account" }).click();
+	await question.getByRole("button", { name: "Block account", exact: true }).click();
 	await expect(unblock).toBeEnabled();
 	await expect(unblock).toBeFocused();
-	await expect(page.getByText("Blocked", { exact: true })).toHaveCount(2);
+	await expect(page.getByRole("status", { name: "Status" })).toHaveText("Blocked");
 
 	await hers
 		.getByRole("navigation", { name: "Main" })
@@ -157,7 +157,7 @@ test("a change of somebody else is noticed also by roles and status", async ({ p
 
 	await changeRoles(ewa, "hr");
 	await block.click();
-	await question.getByRole("button", { name: "Block account" }).click();
+	await question.getByRole("button", { name: "Block account", exact: true }).click();
 	await expect(page.getByRole("alert")).toContainText("check it before you try again");
 	await load.click();
 	await expect(role("HR")).toBeChecked();
@@ -172,7 +172,7 @@ test("asking for what is already there does not hide another change", async ({ p
 	await changeRoles(ewa, "sales");
 	await block(ewa);
 	await button.click();
-	await question.getByRole("button", { name: "Block account" }).click();
+	await question.getByRole("button", { name: "Block account", exact: true }).click();
 	await expect(page.getByRole("alert")).toContainText("Someone changed this in the meantime.");
 	await load.click();
 	await expect(unblock).toBeVisible();
@@ -187,7 +187,7 @@ test("shows a refusal of the status", async ({ page }) => {
 		route.request().method() === "POST" ? route.abort() : route.continue(),
 	);
 	await block.click();
-	await question.getByRole("button", { name: "Block account" }).click();
+	await question.getByRole("button", { name: "Block account", exact: true }).click();
 	await expect(page.getByRole("alert")).toBeVisible();
 	await expect(block).toBeEnabled();
 });

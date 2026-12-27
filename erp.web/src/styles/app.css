@@ -27,6 +27,7 @@
 	--color-accent: var(--accent);
 	--color-accent-foreground: var(--foreground);
 	--color-selected: var(--selected);
+	--color-stripe: var(--stripe);
 	--color-destructive: var(--destructive);
 	--color-destructive-soft: var(--destructive-soft);
 	--color-border: var(--border);
@@ -44,6 +45,14 @@
 	--color-shipped: var(--shipped);
 	--color-delivered: var(--delivered);
 	--color-cancelled: var(--cancelled);
+	--color-sales: var(--sales);
+	--color-sales-soft: var(--sales-soft);
+	--color-invoicing: var(--invoicing);
+	--color-invoicing-soft: var(--invoicing-soft);
+	--color-purchasing: var(--purchasing);
+	--color-purchasing-soft: var(--purchasing-soft);
+	--color-warehouse: var(--warehouse);
+	--color-warehouse-soft: var(--warehouse-soft);
 
 	--radius-sm: calc(var(--radius) * 0.75);
 	--radius-md: var(--radius);
@@ -54,19 +63,21 @@
 }
 
 :root {
-	/* White page, ruled sections, petrol for actions. Amber only marks what is happening now. */
-	--background: #fff;
+	/* White sections on a pale green page, petrol for actions. Amber only marks what is happening now. */
+	--background: #eef3f1;
 	--card: #fff;
 	--foreground: #0f1b19;
 	--primary: #0b5a55;
 	--primary-foreground: #fff;
-	--muted: #f3f6f5;
+	--muted: #f6f9f8;
 	--muted-foreground: #4d5c59;
 	--accent: #e6f0ee;
 	--selected: #e3f0ed;
+	/* Every second row of a table: darker than the white one, lighter than the header. */
+	--stripe: #eef5f3;
 	--destructive: #a62420;
 	--destructive-soft: #fcefed;
-	--border: #dbe2e0;
+	--border: #d5dfdc;
 	--line: #93a5a1;
 	--input: #7b8a87;
 	--ink: #0a2b29;
@@ -80,6 +91,15 @@
 	--shipped: #17508f;
 	--delivered: #17633f;
 	--cancelled: #51565e;
+	/* Parts of the company. Only a hint: the name always says the same. */
+	--sales: #0b5a55;
+	--sales-soft: #e9f3f0;
+	--invoicing: #2a62a8;
+	--invoicing-soft: #edf3fa;
+	--purchasing: #87447a;
+	--purchasing-soft: #f8f0f6;
+	--warehouse: #7d6a12;
+	--warehouse-soft: #f7f4e6;
 	--radius: 0.25rem;
 }
 

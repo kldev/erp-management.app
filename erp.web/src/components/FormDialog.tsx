@@ -75,12 +75,7 @@ export function FormDialog({ trigger, title, discardTitle, onOpen, finalFocus, c
 					className="fixed top-1/2 left-1/2 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-160 -translate-1/2 flex-col rounded-xl bg-card shadow-dialog outline-none"
 					onChange={markTyped}
 				>
-					<div className="flex items-center justify-between border-b border-line py-2 pr-2 pl-4">
-						<Dialog.Title className="text-lg">{title}</Dialog.Title>
-						<Dialog.Close render={<Button variant="ghost" size="icon" aria-label="Close" />}>
-							<X aria-hidden />
-						</Dialog.Close>
-					</div>
+					<DialogHeader title={title} />
 					<Typed value={markTyped}>
 						<Saving value={saving}>{children(() => setOpen(false))}</Saving>
 					</Typed>
@@ -100,6 +95,17 @@ export function FormDialog({ trigger, title, discardTitle, onOpen, finalFocus, c
 				What you have typed will be lost.
 			</ConfirmDialog>
 		</Dialog.Root>
+	);
+}
+
+export function DialogHeader({ title }: { title: string }) {
+	return (
+		<div className="flex items-center justify-between border-b border-line py-2 pr-2 pl-4">
+			<Dialog.Title className="text-lg">{title}</Dialog.Title>
+			<Dialog.Close render={<Button variant="ghost" size="icon" aria-label="Close" />}>
+				<X aria-hidden />
+			</Dialog.Close>
+		</div>
 	);
 }
 

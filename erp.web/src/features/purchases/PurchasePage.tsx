@@ -9,13 +9,15 @@ import { NotFoundPage } from "#/components/NotFoundPage";
 import { Page } from "#/components/Page";
 import { PurchaseStatusMark } from "#/components/PurchaseStatusMark";
 import { Section } from "#/components/Section";
+import { TitleStatus } from "#/components/TitleStatus";
+import { HistoryDialog } from "#/features/audit/HistoryDialog";
 import { PurchaseActions } from "#/features/purchases/PurchaseActions";
 import { PurchaseLines } from "#/features/purchases/PurchaseLines";
 import { purchaseQuery } from "#/features/purchases/purchaseQueries";
 import { SupplierName } from "#/features/suppliers/SupplierName";
 
 /** On a wide screen longer rows would only be harder to read. */
-const COLUMNS = "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]";
+const COLUMNS = "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]";
 
 export function PurchasePage({ id }: { id: string }) {
 	const purchase = useQuery(purchaseQuery(id));
@@ -25,18 +27,29 @@ export function PurchasePage({ id }: { id: string }) {
 	return (
 		<Page
 			title={purchase.data?.number ?? "Purchase"}
-			beside={purchase.data && <PurchaseStatusMark status={purchase.data.status} />}
+			card
+			beside={
+				purchase.data && (
+					<TitleStatus>
+						<PurchaseStatusMark status={purchase.data.status} />
+					</TitleStatus>
+				)
+			}
+			actions={purchase.data && <HistoryDialog record="purchase" id={id} />}
 		>
 			<DataState query={purchase}>
 				{(current) => (
-					<div className="grid max-w-268 gap-8">
+					<div className="grid gap-5">
 						<div className={COLUMNS}>
 							<PurchaseDetails purchase={current} />
-							<PurchaseActions
-								purchase={current}
-								loading={purchase.isFetching}
-								onRead={() => purchase.refetch()}
-							/>
+							{/* On a phone what to do comes before the details. */}
+							<div className="empty:hidden max-lg:order-first">
+								<PurchaseActions
+									purchase={current}
+									loading={purchase.isFetching}
+									onRead={() => purchase.refetch()}
+								/>
+							</div>
 						</div>
 						<PurchaseLines purchase={current} />
 					</div>

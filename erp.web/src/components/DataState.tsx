@@ -34,12 +34,16 @@ export function DataState<T>({ query, isEmpty, empty, children }: Props<T>) {
 		);
 	}
 	if (isEmpty?.(query.data)) {
-		return <div className="border-y px-2.5 py-6 text-muted-foreground">{empty}</div>;
+		return (
+			<div className="rounded-lg border bg-card px-4 py-6 text-muted-foreground in-data-panel:border-0 in-data-panel:p-0">
+				{empty}
+			</div>
+		);
 	}
 	// Data that could not be refreshed stays, and so does a form with typed text.
 	return (
 		<>
-			{failure && <div className="mb-4">{failure}</div>}
+			{failure && <div className="mb-4 in-data-panel:mt-4">{failure}</div>}
 			{children(query.data)}
 		</>
 	);

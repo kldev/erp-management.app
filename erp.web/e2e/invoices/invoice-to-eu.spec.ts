@@ -11,7 +11,7 @@ import {
 } from "../support/vatNumbers";
 
 const card = (page: Page) => ({
-	status: page.getByRole("region", { name: "Status" }).getByRole("status").last(),
+	status: page.getByRole("status", { name: "Status" }),
 	send: page.getByRole("button", { name: "Send invoice" }),
 	question: page.getByRole("alertdialog"),
 	alert: page.getByRole("alert"),

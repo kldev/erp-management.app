@@ -1,7 +1,6 @@
 import { CircleCheck, CircleMinus, LoaderCircle } from "lucide-react";
 import type { CustomerResponse } from "#/api/generated/models";
 import { isStale } from "#/api/placeErrors";
-import { ActiveMark } from "#/components/ActiveMark";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { Section } from "#/components/Section";
 import { Button } from "#/components/ui/button";
@@ -30,11 +29,8 @@ export function CustomerStatus({ customer, busy, onStale }: Props) {
 	};
 
 	return (
-		<Section title="Status">
+		<Section title="Actions">
 			{change.error != null && !isStale(change.error) && <ErrorAlert error={change.error} />}
-			<div role="status">
-				<ActiveMark active={customer.active} />
-			</div>
 			{/* One button for both, so it keeps the focus after the change. */}
 			<Button
 				variant="outline"

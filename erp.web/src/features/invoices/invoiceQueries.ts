@@ -12,6 +12,7 @@ import {
 	addEvidenceFn,
 	changeDueDateFn,
 	changeInvoiceFn,
+	countInvoicesFn,
 	createInvoiceFn,
 	createOrderInvoiceFn,
 	deleteInvoiceFn,
@@ -37,6 +38,14 @@ export function invoicesQuery(filters: InvoiceFilters) {
 		// The browser does not ask again for what has just come with the page.
 		staleTime: 5_000,
 	});
+}
+
+/** The same for every page of the list. */
+export function invoicesTotalQuery({ page, ...filters }: InvoiceFilters) {
+	return {
+		queryKey: [...INVOICES_KEY, "total", filters],
+		queryFn: () => countInvoicesFn({ data: filters }),
+	};
 }
 
 export function latestInvoicesQuery(customerId: string) {

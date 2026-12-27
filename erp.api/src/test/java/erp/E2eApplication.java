@@ -3,6 +3,9 @@ package erp;
 import erp.catalog.CatalogRows;
 import erp.sales.CustomerRows;
 import erp.testing.DatabaseSupport;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.UUID;
 import org.springframework.boot.SpringApplication;
@@ -35,6 +38,19 @@ public final class E2eApplication {
                         .toArray(String[]::new);
         SpringApplication.run(ErpApplication.class, arguments);
         addOverdueInvoice();
+        // Nobody can add anything with a date in the past, and some reports show nothing else.
+        run("idle-products.sql");
+        run("old-orders.sql");
+    }
+
+    private static void run(String file) {
+        try (var script = E2eApplication.class.getResourceAsStream("/e2e/" + file)) {
+            DatabaseSupport.ADMIN
+                    .sql(new String(script.readAllBytes(), StandardCharsets.UTF_8))
+                    .update();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** The API refuses to send an invoice whose due date has passed, so it is written here. */

@@ -42,5 +42,5 @@ test("creates an account, changes it and blocks it without a mouse", async ({ pa
 	await keyboard.press("Tab");
 	await keyboard.press("Enter");
 	await expect(button("Unblock account")).toBeFocused();
-	await expect(page.getByText("Blocked", { exact: true })).toHaveCount(2);
+	await expect(page.getByRole("status", { name: "Status" })).toHaveText("Blocked");
 });

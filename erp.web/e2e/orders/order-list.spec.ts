@@ -172,6 +172,34 @@ test("goes through the pages", async ({ page }) => {
 	await expect(page).not.toHaveURL(/page=/);
 });
 
+test("counts all orders only when asked and forgets it with another filter", async ({ page }) => {
+	const customer = await addCustomer({ name: ownName("Biuro") });
+	await Promise.all(Array.from({ length: 21 }, () => addOrder({ customer })));
+	await open(page, `/orders?customerId=${customer.id}`);
+	const pages = page.getByRole("navigation", { name: "Pages" });
+	const shown = pages.getByRole("status");
+	const total = pages.getByRole("button", { name: /count all|total/i });
+
+	await expect(total).toHaveText("Count all");
+	await total.click();
+	await expect(total).toHaveAccessibleName("Total: 21");
+	await expect(shown).toHaveText("Rows 1–20");
+	await expect(total).toBeFocused();
+	await pages.getByRole("button", { name: "Next" }).click();
+	await expect(shown).toHaveText("Rows 21–21");
+	await expect(total).toHaveAccessibleName("Total: 21");
+
+	await tab(page, "Pending").click();
+	await expect(shown).toHaveText("Rows 1–20");
+	await expect(total).toHaveText("Count all");
+	// Also after going back to the filters that were counted.
+	await tab(page, "All").click();
+	await expect(currentTab(page)).toHaveText("All");
+	await expect(total).toHaveText("Count all");
+	await total.click();
+	await expect(total).toHaveAccessibleName("Total: 21");
+});
+
 test("wrong filters in the address are left out", async ({ page }) => {
 	const customer = await addCustomer({ name: ownName("Biuro") });
 	await addOrder({ customer });

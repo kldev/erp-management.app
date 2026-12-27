@@ -12,11 +12,13 @@ import type {
   ChangeCustomerRequest,
   ChunkCustomerResponse,
   ConfirmVatNumberRequest,
+  CountCustomersParams,
   CreateCustomerRequest,
   CreatedResponse,
   CustomerResponse,
   CustomerVatNumberResponse,
   ListCustomersParams,
+  TotalResponse,
   VersionRequest,
   VersionResponse
 } from '../../models';
@@ -98,6 +100,37 @@ export const createCustomer = async (createCustomerRequest: CreateCustomerReques
   {
     ...options,
     ...jsonRequestOptions('POST', createCustomerRequest, options?.headers)
+  }
+);}
+
+
+export const getCountCustomersUrl = (params?: CountCustomersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/customers/count?${stringifiedParams}` : `/api/customers/count`
+}
+
+/**
+ * The total that the list leaves out, for the same filters. Counted only when asked for. Requires `customers.read`.
+ * @summary Count customers
+ */
+export const countCustomers = async (params?: CountCustomersParams, options?: Parameters<typeof request>[1]): Promise<TotalResponse> => {
+
+  return request<TotalResponse>(getCountCustomersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

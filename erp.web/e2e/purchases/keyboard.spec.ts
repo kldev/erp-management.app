@@ -28,7 +28,7 @@ test("goes through the statuses without a mouse, also when the tabs do not fit",
 test("takes a purchase through every move without a mouse", async ({ page }) => {
 	const { keyboard } = page;
 	const button = (name: string) => page.getByRole("button", { name });
-	const status = page.getByRole("region", { name: "Status" }).getByRole("status");
+	const status = page.getByRole("status", { name: "Status" });
 	const question = page.getByRole("alertdialog");
 	const supplier = await addSupplier({ name: `Hurt ${randomUUID()}` });
 	/** The safe button has the focus, so the action needs one more Tab. */

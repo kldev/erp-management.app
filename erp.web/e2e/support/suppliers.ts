@@ -4,14 +4,14 @@ import type {
 	CreateSupplierRequest,
 	SupplierResponse,
 } from "../../src/api/generated/models";
-import { send, signIn } from "./accounts";
+import { administrator, send } from "./accounts";
 import { newTaxNumber } from "./customers";
-import { ADMIN, API_URL } from "./settings";
+import { API_URL } from "./settings";
 
 type NewSupplier = Partial<CreateSupplierRequest> & { name: string; inactive?: boolean };
 
 export async function addSupplier({ inactive, ...given }: NewSupplier) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const supplier: CreateSupplierRequest = {
 		taxNumber: newTaxNumber(),
 		email: "",
@@ -29,7 +29,7 @@ export async function addSupplier({ inactive, ...given }: NewSupplier) {
 
 /** Somebody else changes the phone, and with it the version. */
 export async function changeSupplierPhone({ id }: { id: string }, phone: string) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const found = await fetch(`${API_URL}/api/suppliers/${id}`, { headers: { Cookie: admin } });
 	const { version }: SupplierResponse = await found.json();
 	const change: ChangeSupplierPhoneRequest = { phone, version };
@@ -37,5 +37,5 @@ export async function changeSupplierPhone({ id }: { id: string }, phone: string)
 }
 
 export async function deactivateSupplier({ id }: { id: string }, version = 1) {
-	await send(await signIn(ADMIN), "POST", `/api/suppliers/${id}/deactivate`, { version });
+	await send(await administrator(), "POST", `/api/suppliers/${id}/deactivate`, { version });
 }

@@ -5,6 +5,7 @@ import {
 	cancelInvoice,
 	changeInvoice,
 	changeInvoiceDueDate,
+	countInvoices,
 	createInvoice,
 	createOrderInvoice,
 	deleteInvoice,
@@ -23,6 +24,7 @@ import {
 	dueDateChangeSchema,
 	evidenceRemovalSchema,
 	evidenceSchema,
+	type InvoiceFilters,
 	invoiceDeleteSchema,
 	invoiceFiltersSchema,
 	invoiceIdSchema,
@@ -30,20 +32,27 @@ import {
 	invoicePreviewSchema,
 } from "#/features/invoices/schemas";
 
+/** For the API overdue and without evidence are separate conditions, not statuses. */
+function apiFilters({ status, ...filters }: Omit<InvoiceFilters, "page">) {
+	return {
+		...filters,
+		...(status === "overdue"
+			? { overdue: true }
+			: status === "no_evidence"
+				? { evidenceMissing: true }
+				: { status }),
+	};
+}
+
 export const listInvoicesFn = createServerFn({ method: "GET" })
 	.validator(invoiceFiltersSchema)
-	.handler(({ data: { page, status, ...filters } }) =>
-		listInvoices({
-			...filters,
-			// For the API these two are separate conditions, not statuses.
-			...(status === "overdue"
-				? { overdue: true }
-				: status === "no_evidence"
-					? { evidenceMissing: true }
-					: { status }),
-			...pageParams(page),
-		}),
+	.handler(({ data: { page, ...filters } }) =>
+		listInvoices({ ...apiFilters(filters), ...pageParams(page) }),
 	);
+
+export const countInvoicesFn = createServerFn({ method: "GET" })
+	.validator(invoiceFiltersSchema)
+	.handler(({ data: { page, ...filters } }) => countInvoices(apiFilters(filters)));
 
 /** A few newest ones, for the page of the customer. */
 export const listLatestInvoicesFn = createServerFn({ method: "GET" })

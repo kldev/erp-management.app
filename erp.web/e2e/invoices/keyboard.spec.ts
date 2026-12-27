@@ -11,7 +11,7 @@ test("makes invoices and takes them through every move without a mouse", async (
 	const button = (name: string) => page.getByRole("button", { name });
 	const field = (name: string) => page.getByRole("textbox", { name });
 	const heading = page.locator("h1");
-	const status = page.getByRole("region", { name: "Status" }).getByRole("status").last();
+	const status = page.getByRole("status", { name: "Status" });
 	const customer = await addCustomer({ name: `Biuro ${randomUUID()}` });
 	const order = await addOrder({ customer });
 

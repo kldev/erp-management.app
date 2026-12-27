@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
 	cancelOrder,
+	countOrders,
 	createOrder,
 	deliverOrder,
 	getOrder,
@@ -21,6 +22,10 @@ import {
 export const listOrdersFn = createServerFn({ method: "GET" })
 	.validator(orderFiltersSchema)
 	.handler(({ data: { page, ...filters } }) => listOrders({ ...filters, ...pageParams(page) }));
+
+export const countOrdersFn = createServerFn({ method: "GET" })
+	.validator(orderFiltersSchema)
+	.handler(({ data: { page, ...filters } }) => countOrders(filters));
 
 /** A few newest ones, for the page of the customer. */
 export const listLatestOrdersFn = createServerFn({ method: "GET" })

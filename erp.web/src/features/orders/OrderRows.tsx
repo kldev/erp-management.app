@@ -63,9 +63,9 @@ function OrderTable({ orders, ofOne }: Props) {
 
 function OrderCards({ orders, ofOne }: Props) {
 	return (
-		<ul aria-label="Orders" className="border-t border-line md:hidden">
+		<ul aria-label="Orders" className="md:hidden">
 			{orders.map(({ id, number, createdAt, customerName, status, netTotal }) => (
-				<li key={id} className="grid gap-0.5 border-b py-2.5">
+				<li key={id} className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 					<div className="flex items-start justify-between gap-3">
 						<OrderLink id={id} number={number} />
 						<OrderStatusMark status={status} />

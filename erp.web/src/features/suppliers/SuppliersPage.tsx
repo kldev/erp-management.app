@@ -7,6 +7,7 @@ import { DataState } from "#/components/DataState";
 import { FilterSelect } from "#/components/FilterSelect";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
+import { Panel } from "#/components/Panel";
 import { SearchField } from "#/components/SearchField";
 import { SuccessAlert } from "#/components/SuccessAlert";
 import { Table } from "#/components/Table";
@@ -14,7 +15,7 @@ import { TaxNumberText } from "#/components/TaxNumberText";
 import { Button } from "#/components/ui/button";
 import { type NewSupplier, NewSupplierDialog } from "#/features/suppliers/NewSupplierDialog";
 import { SEARCH_LENGTH, type SupplierFilters } from "#/features/suppliers/schemas";
-import { suppliersQuery } from "#/features/suppliers/supplierQueries";
+import { suppliersQuery, suppliersTotalQuery } from "#/features/suppliers/supplierQueries";
 import { ACTIVE_NAMES } from "#/texts/active";
 import { COUNTRY_NAMES } from "#/texts/countries";
 
@@ -56,10 +57,7 @@ export function SuppliersPage({ filters, onFilter }: Props) {
 					onChange={(status) => onFilter({ status })}
 				/>
 			</search>
-			<div
-				aria-busy={suppliers.isPlaceholderData}
-				className={suppliers.isPlaceholderData ? "opacity-60" : undefined}
-			>
+			<Panel busy={suppliers.isPlaceholderData}>
 				<DataState
 					query={suppliers}
 					isEmpty={({ items }) => items.length === 0}
@@ -84,12 +82,13 @@ export function SuppliersPage({ filters, onFilter }: Props) {
 								page={filters.page}
 								rows={items.length}
 								hasMore={hasMore}
+								total={suppliersTotalQuery(filters)}
 								onPage={(page) => onFilter({ page })}
 							/>
 						</>
 					)}
 				</DataState>
-			</div>
+			</Panel>
 		</Page>
 	);
 }
@@ -123,7 +122,7 @@ function SupplierTable({ suppliers }: { suppliers: SupplierResponse[] }) {
 						{COUNTRY_NAMES[address.country]}
 					</td>
 					<td>
-						<ActiveMark active={active} />
+						<ActiveMark inList active={active} />
 					</td>
 				</tr>
 			))}
@@ -133,12 +132,12 @@ function SupplierTable({ suppliers }: { suppliers: SupplierResponse[] }) {
 
 function SupplierCards({ suppliers }: { suppliers: SupplierResponse[] }) {
 	return (
-		<ul aria-label="Suppliers" className="border-t border-line md:hidden">
+		<ul aria-label="Suppliers" className="md:hidden">
 			{suppliers.map(({ id, name, taxNumber, address, active }) => (
-				<li key={id} className="grid gap-0.5 border-b py-2.5">
+				<li key={id} className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 					<div className="flex items-start justify-between gap-3">
 						<SupplierLink id={id}>{name}</SupplierLink>
-						<ActiveMark active={active} />
+						<ActiveMark inList active={active} />
 					</div>
 					<TaxNumberText value={taxNumber} />
 					<span className="wrap-anywhere">

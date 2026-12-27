@@ -11,6 +11,7 @@ import { NotFoundPage } from "#/components/NotFoundPage";
 import { Page } from "#/components/Page";
 import { Section } from "#/components/Section";
 import { StaleNotice } from "#/components/StaleNotice";
+import { TitleStatus } from "#/components/TitleStatus";
 import { Alert, AlertTitle } from "#/components/ui/alert";
 import { buttonVariants } from "#/components/ui/button";
 import { AccountAccess } from "#/features/accounts/AccountAccess";
@@ -19,6 +20,7 @@ import { AccountPassword } from "#/features/accounts/AccountPassword";
 import { AccountRolesForm, OwnRoles } from "#/features/accounts/AccountRolesForm";
 import { AccountStatusMark } from "#/features/accounts/AccountStatusMark";
 import { accountQuery, useIsChanging } from "#/features/accounts/accountQueries";
+import { HistoryDialog } from "#/features/audit/HistoryDialog";
 import { useMe } from "#/features/auth/authQueries";
 
 export function AccountPage({ id }: { id: string }) {
@@ -29,7 +31,15 @@ export function AccountPage({ id }: { id: string }) {
 	return (
 		<Page
 			title={account.data?.name ?? "Account"}
-			beside={account.data && <AccountStatusMark status={account.data.status} />}
+			card
+			beside={
+				account.data && (
+					<TitleStatus>
+						<AccountStatusMark status={account.data.status} />
+					</TitleStatus>
+				)
+			}
+			actions={account.data && <HistoryDialog record="account" id={id} />}
 		>
 			<DataState query={account}>
 				{(current) => (
@@ -77,8 +87,7 @@ function AccountCard({ current, loading, onLoad }: CardProps) {
 	};
 
 	return (
-		// On a wide screen longer fields would only be harder to read.
-		<div className="grid max-w-268 gap-4">
+		<div className="grid gap-4">
 			{stale && <StaleNotice typed={typed} loading={loading} onLoad={load} />}
 			{own && (
 				<Alert role="note" className="bg-accent px-4 py-3">
@@ -90,7 +99,7 @@ function AccountCard({ current, loading, onLoad }: CardProps) {
 				</Alert>
 			)}
 			<div className="grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-				<div key={loads} className="grid min-w-0 gap-8">
+				<div key={loads} className="grid min-w-0 gap-5">
 					<AccountDetailsForm {...part} account={seen} onTyping={setDetailsTyped} />
 					{own ? (
 						<OwnRoles roles={seen.roles} />
@@ -101,7 +110,7 @@ function AccountCard({ current, loading, onLoad }: CardProps) {
 				{own ? (
 					<OwnPassword />
 				) : (
-					<div className="grid min-w-0 gap-8">
+					<div className="grid min-w-0 gap-5">
 						<AccountAccess {...part} account={seen} />
 						<AccountPassword
 							busy={part.busy}

@@ -9,13 +9,18 @@ import { FilterSelect } from "#/components/FilterSelect";
 import { MoneyText } from "#/components/MoneyText";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
+import { Panel } from "#/components/Panel";
 import { SearchField } from "#/components/SearchField";
 import { StockText } from "#/components/StockText";
 import { SuccessAlert } from "#/components/SuccessAlert";
 import { Table } from "#/components/Table";
 import { Button } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
-import { categoriesQuery, productsQuery } from "#/features/catalog/catalogQueries";
+import {
+	categoriesQuery,
+	productsQuery,
+	productsTotalQuery,
+} from "#/features/catalog/catalogQueries";
 import { type NewProduct, NewProductDialog } from "#/features/catalog/NewProductDialog";
 import { type ProductFilters, SEARCH_LENGTH } from "#/features/catalog/schemas";
 import { ACTIVE_NAMES } from "#/texts/active";
@@ -79,10 +84,7 @@ export function ProductsPage({ filters, onFilter }: Props) {
 			</search>
 			{/* When both have failed, one message is enough. */}
 			{categories.error && !products.error && <ErrorAlert error={categories.error} />}
-			<div
-				aria-busy={products.isPlaceholderData}
-				className={products.isPlaceholderData ? "opacity-60" : undefined}
-			>
+			<Panel busy={products.isPlaceholderData}>
 				<DataState
 					query={products}
 					isEmpty={({ items }) => items.length === 0}
@@ -107,12 +109,13 @@ export function ProductsPage({ filters, onFilter }: Props) {
 								page={filters.page}
 								rows={items.length}
 								hasMore={hasMore}
+								total={productsTotalQuery(filters)}
 								onPage={(page) => onFilter({ page })}
 							/>
 						</>
 					)}
 				</DataState>
-			</div>
+			</Panel>
 		</Page>
 	);
 }
@@ -167,7 +170,7 @@ function ProductTable({ products }: { products: ProductResponse[] }) {
 						{VAT_CATEGORY_NAMES[product.vatCategory]}
 					</td>
 					<td>
-						<ActiveMark active={product.active} />
+						<ActiveMark inList active={product.active} />
 					</td>
 				</tr>
 			))}
@@ -177,12 +180,12 @@ function ProductTable({ products }: { products: ProductResponse[] }) {
 
 function ProductCards({ products }: { products: ProductResponse[] }) {
 	return (
-		<ul aria-label="Products" className="border-t border-line md:hidden">
+		<ul aria-label="Products" className="md:hidden">
 			{products.map((product) => (
-				<li key={product.id} className="grid gap-0.5 border-b py-2.5">
+				<li key={product.id} className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 					<div className="flex items-start justify-between gap-3">
 						<ProductLink id={product.id}>{product.name}</ProductLink>
-						<ActiveMark active={product.active} />
+						<ActiveMark inList active={product.active} />
 					</div>
 					<div className="flex items-start justify-between gap-3">
 						<span className="wrap-anywhere text-muted-foreground">{product.sku}</span>

@@ -8,7 +8,8 @@ import type {
   AdjustStockRequest,
   ChunkStockMovementResponse,
   ListStockMovementsParams,
-  StockAdjustedResponse
+  StockAdjustedResponse,
+  TotalResponse
 } from '../../models';
 
 import { request } from '../../../client.ts';
@@ -82,6 +83,30 @@ export const listStockMovements = async (productId: string,
     params?: ListStockMovementsParams, options?: Parameters<typeof request>[1]): Promise<ChunkStockMovementResponse> => {
 
   return request<ChunkStockMovementResponse>(getListStockMovementsUrl(productId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+export const getCountStockMovementsUrl = (productId: string,) => {
+
+
+
+
+  return `/api/stock/${productId}/movements/count`
+}
+
+/**
+ * The total that the list leaves out, for the same filters. Counted only when asked for. Requires `catalog.read`.
+ * @summary Count movements of a product
+ */
+export const countStockMovements = async (productId: string, options?: Parameters<typeof request>[1]): Promise<TotalResponse> => {
+
+  return request<TotalResponse>(getCountStockMovementsUrl(productId),
   {
     ...options,
     method: 'GET'

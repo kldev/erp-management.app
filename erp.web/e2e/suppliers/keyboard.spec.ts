@@ -80,5 +80,5 @@ test("adds a supplier and changes it without a mouse", async ({ page }) => {
 	await keyboard.press("Enter");
 	await expect(button("Activate supplier")).toBeFocused();
 	await expect(button("Activate supplier")).toBeEnabled();
-	await expect(page.getByText("Inactive", { exact: true })).toHaveCount(2);
+	await expect(page.getByRole("status", { name: "Status" })).toHaveText("Inactive");
 });

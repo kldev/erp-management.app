@@ -9,10 +9,12 @@ import type {
   AccountRolesRequest,
   ChangeAccountRequest,
   ChunkAccountResponse,
+  CountAccountsParams,
   CreateAccountRequest,
   CreatedResponse,
   ListAccountsParams,
   TemporaryPasswordRequest,
+  TotalResponse,
   VersionRequest,
   VersionResponse
 } from '../../models';
@@ -94,6 +96,37 @@ export const createAccount = async (createAccountRequest: CreateAccountRequest, 
   {
     ...options,
     ...jsonRequestOptions('POST', createAccountRequest, options?.headers)
+  }
+);}
+
+
+export const getCountAccountsUrl = (params?: CountAccountsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/accounts/count?${stringifiedParams}` : `/api/accounts/count`
+}
+
+/**
+ * The total that the list leaves out, for the same filters. Counted only when asked for. Requires `accounts.manage`.
+ * @summary Count accounts
+ */
+export const countAccounts = async (params?: CountAccountsParams, options?: Parameters<typeof request>[1]): Promise<TotalResponse> => {
+
+  return request<TotalResponse>(getCountAccountsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

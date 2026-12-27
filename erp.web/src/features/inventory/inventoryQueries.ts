@@ -1,7 +1,11 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AdjustStockRequest } from "#/api/generated/models";
 import { PRODUCTS_KEY } from "#/features/catalog/catalogQueries";
-import { adjustStockFn, listMovementsFn } from "#/features/inventory/inventory.functions";
+import {
+	adjustStockFn,
+	countMovementsFn,
+	listMovementsFn,
+} from "#/features/inventory/inventory.functions";
 
 export const MOVEMENTS_KEY = ["inventory", "movements"];
 
@@ -15,6 +19,14 @@ export function movementsQuery(productId: string, page: number | undefined) {
 		placeholderData: keepPreviousData,
 		staleTime: 5_000,
 	});
+}
+
+/** The same for every page of the list. */
+export function movementsTotalQuery(productId: string) {
+	return {
+		queryKey: [...movementsKey(productId), "total"],
+		queryFn: () => countMovementsFn({ data: productId }),
+	};
 }
 
 export function useAdjustStock(productId: string) {

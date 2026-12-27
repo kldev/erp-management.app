@@ -7,6 +7,8 @@ import { DataState } from "#/components/DataState";
 import { NotFoundPage } from "#/components/NotFoundPage";
 import { Page } from "#/components/Page";
 import { StaleNotice } from "#/components/StaleNotice";
+import { TitleStatus } from "#/components/TitleStatus";
+import { HistoryDialog } from "#/features/audit/HistoryDialog";
 import { useCan } from "#/features/auth/authQueries";
 import { ChangeableDetails } from "#/features/customers/ChangeableDetails";
 import { CustomerDetails } from "#/features/customers/CustomerDetails";
@@ -16,7 +18,7 @@ import { CustomerInvoices } from "#/features/invoices/CustomerInvoices";
 import { CustomerOrders } from "#/features/orders/CustomerOrders";
 
 /** On a wide screen longer fields would only be harder to read. */
-const COLUMNS = "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]";
+const COLUMNS = "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]";
 
 export function CustomerPage({ id }: { id: string }) {
 	const customer = useQuery(customerQuery(id));
@@ -29,11 +31,19 @@ export function CustomerPage({ id }: { id: string }) {
 	return (
 		<Page
 			title={customer.data?.name ?? "Customer"}
-			beside={customer.data && <ActiveMark active={customer.data.active} />}
+			card
+			beside={
+				customer.data && (
+					<TitleStatus>
+						<ActiveMark active={customer.data.active} />
+					</TitleStatus>
+				)
+			}
+			actions={customer.data && <HistoryDialog record="customer" id={id} />}
 		>
 			<DataState query={customer}>
 				{(current) => (
-					<div className="grid max-w-268 gap-8">
+					<div className="grid gap-5">
 						{canManage ? (
 							<CustomerCard
 								customer={current}

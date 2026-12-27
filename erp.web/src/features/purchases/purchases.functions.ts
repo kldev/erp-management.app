@@ -4,6 +4,7 @@ import {
 	approvePurchase,
 	cancelPurchase,
 	changePurchase,
+	countPurchases,
 	createPurchase,
 	deletePurchase,
 	getPurchase,
@@ -26,6 +27,10 @@ import {
 export const listPurchasesFn = createServerFn({ method: "GET" })
 	.validator(purchaseFiltersSchema)
 	.handler(({ data: { page, ...filters } }) => listPurchases({ ...filters, ...pageParams(page) }));
+
+export const countPurchasesFn = createServerFn({ method: "GET" })
+	.validator(purchaseFiltersSchema)
+	.handler(({ data: { page, ...filters } }) => countPurchases(filters));
 
 /** A few newest ones, for the page of the supplier. */
 export const listLatestPurchasesFn = createServerFn({ method: "GET" })

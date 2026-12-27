@@ -17,6 +17,7 @@ onEachDevice((width) => {
 
 		for (const [address, heading] of [
 			["/orders", "Orders"],
+			["/reports", "All reports"],
 			["/accounts", "Accounts"],
 			["/accounts?search=nobody-like-this", "Accounts"],
 			["/change-password", "Change password"],

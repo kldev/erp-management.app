@@ -63,9 +63,9 @@ function PurchaseTable({ purchases, ofOne }: Props) {
 
 function PurchaseCards({ purchases, ofOne }: Props) {
 	return (
-		<ul aria-label="Purchases" className="border-t border-line md:hidden">
+		<ul aria-label="Purchases" className="md:hidden">
 			{purchases.map(({ id, number, createdAt, supplierName, status, netTotal }) => (
-				<li key={id} className="grid gap-0.5 border-b py-2.5">
+				<li key={id} className="grid gap-0.5 border-b py-2.5 last:border-b-0">
 					<div className="flex items-start justify-between gap-3">
 						<PurchaseLink id={id} number={number} />
 						<PurchaseStatusMark status={status} />

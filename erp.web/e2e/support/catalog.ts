@@ -9,14 +9,14 @@ import type {
 	ProductResponse,
 	RenameCategoryRequest,
 } from "../../src/api/generated/models";
-import { send, signIn } from "./accounts";
-import { ADMIN, API_URL } from "./settings";
+import { administrator, send } from "./accounts";
+import { API_URL } from "./settings";
 
 type NewCategory = { name: string; inactive?: boolean };
 
 /** All tests share one catalog, so every name must be unique. */
 export async function addCategory({ name, inactive }: NewCategory) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const category: CreateCategoryRequest = { name };
 	const response = await send(admin, "POST", "/api/categories", category);
 	const { id, version }: CreatedResponse = await response.json();
@@ -38,7 +38,7 @@ type NewProduct = {
 
 export async function addProduct({ name, category, inactive, stock, ...given }: NewProduct) {
 	const { sku = `T-${randomUUID()}`, price = "129.99" } = given;
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const product: CreateProductRequest = {
 		sku,
 		name,
@@ -62,12 +62,12 @@ export async function addProduct({ name, category, inactive, stock, ...given }: 
 
 export async function adjustStock({ id }: { id: string }, change: number, reason: string) {
 	const adjustment: AdjustStockRequest = { change, reason };
-	await send(await signIn(ADMIN), "POST", `/api/stock/${id}/adjustments`, adjustment);
+	await send(await administrator(), "POST", `/api/stock/${id}/adjustments`, adjustment);
 }
 
 /** Somebody else changes the name. */
 export async function renameCategory({ id }: { id: string }, name: string) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const found = await fetch(`${API_URL}/api/categories`, { headers: { Cookie: admin } });
 	const categories: CategoryResponse[] = await found.json();
 	const category = categories.find((other) => other.id === id);
@@ -80,7 +80,7 @@ export async function renameCategory({ id }: { id: string }, name: string) {
 
 /** Somebody else changes some of the data. */
 export async function changeProduct({ id }: { id: string }, data: Partial<ChangeProductRequest>) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const found = await fetch(`${API_URL}/api/products/${id}`, { headers: { Cookie: admin } });
 	const product: ProductResponse = await found.json();
 	const { sku, name, description, categoryId, price, cost, vatCategory } = product;
@@ -93,7 +93,7 @@ export async function changeProduct({ id }: { id: string }, data: Partial<Change
 }
 
 export async function deactivateProduct({ id }: { id: string }) {
-	const admin = await signIn(ADMIN);
+	const admin = await administrator();
 	const found = await fetch(`${API_URL}/api/products/${id}`, { headers: { Cookie: admin } });
 	const { version }: ProductResponse = await found.json();
 	await send(admin, "POST", `/api/products/${id}/deactivate`, { version });
