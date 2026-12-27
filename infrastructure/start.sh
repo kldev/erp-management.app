@@ -6,13 +6,15 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 usage() {
     cat <<'USAGE'
-Usage: ./start.sh [OPTION]
+Usage: ./start.sh [OPTION] [--telemetry]
 
   (none)        Start the database and create its users
   --dev         Start the database, the API, the made-up outside services and the front end, which reloads after each change
   --seed        Add sample people, customers, suppliers, products with their stock, orders, invoices, and purchases, when --dev has already run once. Data that is already there does not change
   --perf        REPLACE the whole database with a large made-up one for measuring performance, when --dev has already run once.
                 All data in it is lost. The administrator stays the same. For a small one again: --clean, --dev, --seed
+  --telemetry   After --dev or --perf: also show traces and metrics of the API in a panel. The next --dev or --perf
+                without it removes the panel with everything it has collected
   --init-env    Create .env from .env.example, without overwriting
   --ps          Show the containers
   -l, --logs    Follow the logs
@@ -23,13 +25,24 @@ USAGE
 }
 
 compose() {
-    docker compose --profile dev "$@"
+    docker compose --profile dev --profile telemetry "$@"
 }
 
 require_env() {
     if [ ! -f .env ]; then
         echo "Missing .env. Run: ./start.sh --init-env" >&2
         exit 1
+    fi
+}
+
+# Before the API, which sends to the panel from its start.
+start_telemetry() {
+    if [ "$telemetry" = yes ]; then
+        export API_PROFILES=telemetry
+        compose up -d --wait telemetry
+        echo "Traces and metrics: http://localhost:$(compose port telemetry 18888 | sed 's/.*://')"
+    else
+        compose rm --stop --force telemetry
     fi
 }
 
@@ -52,9 +65,19 @@ replace_with_perf() {
     admin dropdb -U postgres --if-exists --force "$name"
     admin psql -U postgres -v ON_ERROR_STOP=1 -c "alter database $new rename to $name"
     compose restart web fakes
+    start_telemetry
     compose up -d --wait api web fakes
     echo "The database $name is now the large one. The application: http://localhost:3000"
 }
+
+telemetry=no
+if [ $# = 2 ] && [ "$2" = --telemetry ] && { [ "$1" = --dev ] || [ "$1" = --perf ]; }; then
+    telemetry=yes
+elif [ $# -gt 1 ]; then
+    echo "These options do not go together." >&2
+    usage >&2
+    exit 1
+fi
 
 case "${1:-}" in
     --init-env)
@@ -67,6 +90,7 @@ case "${1:-}" in
         ;;
     --dev)
         require_env
+        start_telemetry
         compose up -d --wait api web fakes
         echo "The application: http://localhost:3000"
         ;;

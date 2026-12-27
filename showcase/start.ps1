@@ -8,12 +8,17 @@ Runs the demo: the whole system from images, with sample data. Only Docker is ne
 .EXAMPLE
 ./start.ps1 -Perf
 .EXAMPLE
+./start.ps1 -Telemetry
+.EXAMPLE
 ./start.ps1 -Clean
 #>
 [CmdletBinding(DefaultParameterSetName = 'Up')]
 param(
     # Start with a large made-up database instead of the sample one: 100,000 invoices and 500,000 products.
     [Parameter(ParameterSetName = 'Perf')][switch]$Perf,
+    # Alone or with -Perf: also show traces and metrics of the API in a panel. The next start without it removes
+    # the panel with everything it has collected.
+    [Parameter(ParameterSetName = 'Up')][Parameter(ParameterSetName = 'Perf')][switch]$Telemetry,
     # Show the containers.
     [Parameter(ParameterSetName = 'Status')][switch]$Status,
     # Follow the logs.
@@ -29,7 +34,7 @@ $envFile = Join-Path $PSScriptRoot '.env'
 
 function Invoke-Compose {
     param([Parameter(Mandatory)][string[]]$Arguments)
-    & docker compose --project-directory $PSScriptRoot --profile seed --profile perf --profile load @Arguments
+    & docker compose --project-directory $PSScriptRoot --profile seed --profile perf --profile load --profile telemetry @Arguments
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
@@ -61,6 +66,14 @@ function Start-Demo {
         Invoke-Compose @('run', '--rm', 'perf')
         $found = 'large'
     }
+    if ($Telemetry) {
+        $env:API_PROFILES = 'telemetry'
+        Invoke-Compose @('up', '-d', '--wait', 'telemetry')
+    }
+    else {
+        $env:API_PROFILES = $null
+        Invoke-Compose @('rm', '--stop', '--force', 'telemetry')
+    }
     Invoke-Compose @('up', '-d', '--wait', 'api', 'web', 'fakes')
     if ($found -ne 'large') {
         Invoke-Compose @('run', '--rm', 'seed')
@@ -74,6 +87,10 @@ function Start-Demo {
     Write-Host ''
     Write-Host "The demo is ready, with the $found data: http://localhost:$port"
     Write-Host "Sign in as $email. The password is ERP_ADMIN_PASSWORD in showcase/.env."
+    if ($Telemetry) {
+        $port = (Invoke-Compose @('port', 'telemetry', '18888')) -replace '.*:'
+        Write-Host "Traces and metrics: http://localhost:$port"
+    }
 }
 
 if (-not (Test-Path $envFile)) {

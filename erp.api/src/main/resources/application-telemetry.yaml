@@ -10,6 +10,8 @@ management:
     enabled: true
     url: ${TELEMETRY_URL}/v1/metrics
     step: 10s
+  # Its steps would be traces of their own for each question about the health.
+  observations.enable.spring.security: false
 
 # Queries with ? in place of their values.
 jdbc:

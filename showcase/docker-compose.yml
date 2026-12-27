@@ -29,6 +29,9 @@ services:
       # With many people at once, one processor for one query serves more of them.
       - -c
       - max_parallel_workers_per_gather=0
+      # Shows which queries take the time of the database during a measurement.
+      - -c
+      - shared_preload_libraries=pg_stat_statements
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run start.sh or start.ps1}
     ports:
@@ -79,6 +82,11 @@ services:
       # Always the stand-ins, with no setting to change it: the demo must not ask the real services.
       ERP_NBP_URL: http://fakes:8090/nbp
       ERP_VIES_URL: http://fakes:8090/vies
+      # The front end is there, and it says where the browser connected from.
+      ERP_TRUSTED_PROXIES: ${NETWORK_RANGE:-10.199.214.0/24}
+      # Empty, unless started with the panel. Then the API collects nothing.
+      SPRING_PROFILES_ACTIVE: ${API_PROFILES:-}
+      TELEMETRY_URL: http://telemetry:18890
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: erp
@@ -89,6 +97,7 @@ services:
       # They can be changed for a measurement, like the kind of threads.
       DB_READ_POOL_SIZE: ${DB_READ_POOL_SIZE:-5}
       DB_WRITE_POOL_SIZE: ${DB_WRITE_POOL_SIZE:-5}
+      ERP_REQUESTS_AT_ONCE: ${ERP_REQUESTS_AT_ONCE:-200}
       SPRING_THREADS_VIRTUAL_ENABLED: ${VIRTUAL_THREADS:-true}
     ports:
       - "127.0.0.1:${API_PORT:-8280}:8080"
@@ -120,6 +129,20 @@ services:
     memswap_limit: 512m
     restart: unless-stopped
 
+  # Shows traces and metrics of the API. It keeps them in memory, so they are gone together with it.
+  telemetry:
+    image: mcr.microsoft.com/aspire/dashboard:17.0.1
+    profiles: [telemetry]
+    cpus: 1
+    mem_limit: 512m
+    memswap_limit: 512m
+    environment:
+      # Without signing in, because only this computer gets here.
+      ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+    ports:
+      - "127.0.0.1:${TELEMETRY_PORT:-3280}:18888"
+    restart: unless-stopped
+
   # Adds sample data and exits. It needs the tables, which the API creates when it starts.
   seed:
     build: ../erp.seed
@@ -137,6 +160,8 @@ services:
       DB_NAME: erp
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
       DB_READER_PASSWORD: ${DB_READER_PASSWORD}
+      # Only to give the documents dates from the last twelve months.
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
       ERP_SEED_PASSWORD: ${ERP_SEED_PASSWORD:-erp512}
     restart: "no"
 
@@ -181,6 +206,13 @@ services:
     volumes:
       - ../erp.load:/scripts:ro
     restart: "no"
+
+networks:
+  default:
+    ipam:
+      config:
+        # Fixed, so the API can be told to trust it.
+        - subnet: ${NETWORK_RANGE:-10.199.214.0/24}
 
 volumes:
   postgres_data:

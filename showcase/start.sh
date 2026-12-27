@@ -6,10 +6,12 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 usage() {
     cat <<'USAGE'
-Usage: ./start.sh [OPTION]
+Usage: ./start.sh [OPTION] [--telemetry]
 
   (none)        Build and start everything, with sample data. Run again, it changes nothing in the data
   --perf        The same with a large made-up database instead: 100,000 invoices and 500,000 products
+  --telemetry   Alone or after --perf: also show traces and metrics of the API in a panel. The next start without
+                it removes the panel with everything it has collected
   --ps          Show the containers
   -l, --logs    Follow the logs
   --stop        Stop everything, the data stays
@@ -21,7 +23,7 @@ USAGE
 }
 
 compose() {
-    docker compose --profile seed --profile perf --profile load "$@"
+    docker compose --profile seed --profile perf --profile load --profile telemetry "$@"
 }
 
 ensure_env() {
@@ -62,6 +64,12 @@ start() {
         compose run --rm perf
         found=large
     fi
+    if [ "$telemetry" = yes ]; then
+        export API_PROFILES=telemetry
+        compose up -d --wait telemetry
+    else
+        compose rm --stop --force telemetry
+    fi
     compose up -d --wait api web fakes
     if [ "$found" != large ]; then
         compose run --rm seed
@@ -72,7 +80,21 @@ start() {
     echo
     echo "The demo is ready, with the $([ "$found" = large ] && echo large || echo sample) data: http://localhost:$(compose port web 3000 | sed 's/.*://')"
     echo "Sign in as ${email:-admin@local.io}. The password is ERP_ADMIN_PASSWORD in showcase/.env."
+    if [ "$telemetry" = yes ]; then
+        echo "Traces and metrics: http://localhost:$(compose port telemetry 18888 | sed 's/.*://')"
+    fi
 }
+
+telemetry=no
+if [ "${*: -1}" = --telemetry ]; then
+    telemetry=yes
+    set -- "${@:1:$#-1}"
+fi
+if [ $# -gt 1 ] || { [ "$telemetry" = yes ] && [ $# = 1 ] && [ "$1" != --perf ]; }; then
+    echo "These options do not go together." >&2
+    usage >&2
+    exit 1
+fi
 
 case "${1:-}" in
     "") start sample ;;

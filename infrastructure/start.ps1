@@ -10,6 +10,8 @@ Runs the local database, with -Dev also the API and the front end. Keep the comm
 .EXAMPLE
 ./start.ps1 -Dev
 .EXAMPLE
+./start.ps1 -Dev -Telemetry
+.EXAMPLE
 ./start.ps1 -Seed
 .EXAMPLE
 ./start.ps1 -Perf
@@ -24,6 +26,9 @@ param(
     [Parameter(ParameterSetName = 'Seed')][switch]$Seed,
     # REPLACE the whole database with a large made-up one for measuring performance, when -Dev has already run once. All data in it is lost. The administrator stays the same. For a small one again: -Clean, -Dev, -Seed.
     [Parameter(ParameterSetName = 'Perf')][switch]$Perf,
+    # With -Dev or -Perf: also show traces and metrics of the API in a panel. The next -Dev or -Perf without it removes
+    # the panel with everything it has collected.
+    [Parameter(ParameterSetName = 'Dev')][Parameter(ParameterSetName = 'Perf')][switch]$Telemetry,
     # Show the containers.
     [Parameter(ParameterSetName = 'Status')][switch]$Status,
     # Follow the logs.
@@ -39,8 +44,22 @@ $envFile = Join-Path $PSScriptRoot '.env'
 
 function Invoke-Compose {
     param([Parameter(Mandatory)][string[]]$Arguments)
-    & docker compose --project-directory $PSScriptRoot --profile dev @Arguments
+    & docker compose --project-directory $PSScriptRoot --profile dev --profile telemetry @Arguments
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
+# Before the API, which sends to the panel from its start.
+function Start-Telemetry {
+    if ($Telemetry) {
+        $env:API_PROFILES = 'telemetry'
+        Invoke-Compose @('up', '-d', '--wait', 'telemetry')
+        $port = (Invoke-Compose @('port', 'telemetry', '18888')) -replace '.*:'
+        Write-Host "Traces and metrics: http://localhost:$port"
+    }
+    else {
+        $env:API_PROFILES = $null
+        Invoke-Compose @('rm', '--stop', '--force', 'telemetry')
+    }
 }
 
 # The old database works until the new one is ready, so a failure changes nothing.
@@ -67,6 +86,7 @@ function Update-DatabaseWithPerf {
     Invoke-Compose @('exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1',
         '-c', "alter database $new rename to $name")
     Invoke-Compose @('restart', 'web', 'fakes')
+    Start-Telemetry
     Invoke-Compose @('up', '-d', '--wait', 'api', 'web', 'fakes')
     Write-Host "The database $name is now the large one. The application: http://localhost:3000"
 }
@@ -98,6 +118,7 @@ switch ($PSCmdlet.ParameterSetName) {
         Invoke-Compose @('ps')
     }
     'Dev' {
+        Start-Telemetry
         Invoke-Compose @('up', '-d', '--wait', 'api', 'web', 'fakes')
         Write-Host 'The application: http://localhost:3000'
     }

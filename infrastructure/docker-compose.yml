@@ -59,6 +59,11 @@ services:
       ERP_AUTHOR_APPROVAL_LIMIT: ${ERP_AUTHOR_APPROVAL_LIMIT:-10000.00}
       ERP_NBP_URL: ${ERP_NBP_URL:-http://fakes:8090/nbp}
       ERP_VIES_URL: ${ERP_VIES_URL:-http://fakes:8090/vies}
+      # The front end is there, and it says where the browser connected from.
+      ERP_TRUSTED_PROXIES: ${NETWORK_RANGE:-10.199.213.0/24}
+      # Empty, unless started with the panel. Then the API collects nothing.
+      SPRING_PROFILES_ACTIVE: ${API_PROFILES:-}
+      TELEMETRY_URL: http://telemetry:18890
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-erp}
@@ -127,6 +132,17 @@ services:
       retries: 60
     restart: unless-stopped
 
+  # Shows traces and metrics of the API. It keeps them in memory, so they are gone together with it.
+  telemetry:
+    image: mcr.microsoft.com/aspire/dashboard:17.0.1
+    profiles: [telemetry]
+    environment:
+      # Without signing in, because only this computer gets here.
+      ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+    ports:
+      - "127.0.0.1:${TELEMETRY_PORT:-3080}:18888"
+    restart: unless-stopped
+
   # Adds sample data and exits. It needs the tables, which the API creates when it starts.
   seed:
     image: eclipse-temurin:25-jdk
@@ -142,12 +158,21 @@ services:
       DB_NAME: ${DB_NAME:-erp}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
       DB_READER_PASSWORD: ${DB_READER_PASSWORD}
+      # Only to give the documents dates from the last twelve months.
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
       ERP_SEED_PASSWORD: ${ERP_SEED_PASSWORD:-erp512}
     volumes:
       - ../erp.seed:/erp/erp.seed
       - seed_target:/erp/erp.seed/target
       - maven_cache:/root/.m2
     restart: "no"
+
+networks:
+  default:
+    ipam:
+      config:
+        # Fixed, so the API can be told to trust it.
+        - subnet: ${NETWORK_RANGE:-10.199.213.0/24}
 
 volumes:
   postgres_data:
