@@ -18,4 +18,5 @@ begin
 end
 $$;
 
-grant execute on procedure app.order_invoiced to erp_app;
+-- Only app.invoice_create calls it, with the rights of the owner.
+revoke execute on procedure app.order_invoiced from erp_app;

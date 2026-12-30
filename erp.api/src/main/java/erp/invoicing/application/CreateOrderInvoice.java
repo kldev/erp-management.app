@@ -69,10 +69,7 @@ public class CreateOrderInvoice {
             case Result.Refused<Invoice>(var refusal) -> Result.refused(refusal);
             case Result.Ok<Invoice>(var invoice) -> {
                 writeSession.execute(() -> {
-                    // The invoice first: when two are created at once, the second one learns that
-                    // the order has an invoice, and not only that something has changed.
-                    invoices.create(invoice);
-                    orders.markInvoiced(orderId, order.version());
+                    invoices.create(invoice, order.version());
                     return invoice.id();
                 });
                 yield Result.ok(invoice.id());

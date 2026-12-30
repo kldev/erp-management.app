@@ -31,10 +31,4 @@ public interface InvoicedOrders {
             Money net) {}
 
     Optional<InvoicedOrder> find(UUID id);
-
-    /**
-     * Needs an open write session. Gives the order a new version, so an order cancelled at the same
-     * moment refuses the invoice, and the other way round.
-     */
-    void markInvoiced(UUID id, long expectedVersion);
 }

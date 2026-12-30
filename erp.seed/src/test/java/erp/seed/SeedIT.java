@@ -642,14 +642,20 @@ class SeedIT {
     @Test
     void skipsInvoicesOfOrdersThatSomebodyHasInvoiced() throws Exception {
         run(settings());
+        var version =
+                query(
+                                "select version from app.orders"
+                                        + " where id = '00000000-0000-7000-8000-000000000603'")
+                        .getFirst();
         // A draft may be deleted, and then its order may get another invoice.
         execute(
                 """
                 call app.invoice_delete('00000000-0000-7000-8000-000000000706', 1);
                 call app.invoice_create('00000000-0000-4000-8000-000000000001',
-                    '00000000-0000-7000-8000-000000000603', '00000000-0000-7000-8000-000000000503',
+                    '00000000-0000-7000-8000-000000000603', %s, '00000000-0000-7000-8000-000000000503',
                     'PL', current_date, 'PLN', 0, 0, 0, '[]')
-                """);
+                """
+                        .formatted(version));
 
         assertThat(run(settings())).isZero();
 

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
@@ -127,15 +128,31 @@ class InvoiceTablesIT extends DatabaseSupport {
                 .isEqualTo(3);
     }
 
+    /** Also without the application, so nobody can forget about the order. */
     @Test
     void anInvoicedOrderHasOnlyANewVersion() {
         var order = addOrder();
 
-        assertThat(APP.sql("call app.order_invoiced(?, 1)").param(order).query(Long.class).single())
-                .isEqualTo(2);
+        create(order);
+
+        assertThat(versionOf(order)).isEqualTo(2);
         assertStale(() ->
-                APP.sql("call app.order_invoiced(?, 1)").param(order).query(Long.class).single());
+                APP.sql("call app.order_cancel(?, 1)").param(order).query(Long.class).single());
         assertThat(history("orders", order)).hasSize(1);
+    }
+
+    /** No version means that the caller has forgotten about it, which is not a way around. */
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = 2)
+    void anInvoiceForAnotherVersionOfTheOrderIsNotSaved(Long version) {
+        var order = addOrder();
+
+        assertStale(() -> create(order, version));
+
+        assertThat(versionOf(order)).isEqualTo(1);
+        assertThat(ADMIN.sql("select count(*) from app.invoices").query(Integer.class).single())
+                .isZero();
     }
 
     @Test
@@ -278,13 +295,24 @@ class InvoiceTablesIT extends DatabaseSupport {
     }
 
     private UUID create(UUID order) {
+        return create(order, order == null ? null : versionOf(order));
+    }
+
+    private static long versionOf(UUID order) {
+        return ADMIN.sql("select version from app.orders where id = ?")
+                .param(order)
+                .query(Long.class)
+                .single();
+    }
+
+    private UUID create(UUID order, Long orderVersion) {
         var id = UUID.randomUUID();
         APP.sql(
                         """
-                        call app.invoice_create(?, ?, ?, 'PL', ?, 'PLN', 3509.73, 807.24, 4316.97,
+                        call app.invoice_create(?, ?, ?, ?, 'PL', ?, 'PLN', 3509.73, 807.24, 4316.97,
                             ?::jsonb)
                         """)
-                .params(id, order, customer, DUE, "[" + LINE + "]")
+                .params(id, order, orderVersion, customer, DUE, "[" + LINE + "]")
                 .update();
         return id;
     }

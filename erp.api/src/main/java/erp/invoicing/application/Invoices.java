@@ -86,7 +86,11 @@ public interface Invoices {
     /** Also a draft is active, only a cancelled invoice is not. */
     boolean hasActiveFor(UUID orderId);
 
-    void create(Invoice invoice);
+    /**
+     * Gives the order a new version, so an order cancelled at the same moment refuses the invoice,
+     * and the other way round. An invoice without an order has no version of it: null.
+     */
+    void create(Invoice invoice, Long orderVersion);
 
     long saveDraft(Invoice invoice, long expectedVersion);
 

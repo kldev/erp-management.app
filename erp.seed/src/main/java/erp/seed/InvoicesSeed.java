@@ -493,9 +493,10 @@ record InvoicesSeed(String name, List<Invoice> invoices) implements SeedStep {
             throws SQLException {
         var issued = invoice.issuedOn(today);
         procedures.call(
-                "call app.invoice_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)",
+                "call app.invoice_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)",
                 invoice.id(),
                 invoice.order() == null ? null : invoice.order().id(),
+                orderVersion,
                 invoice.customer().id(),
                 invoice.deliveryCountry(),
                 issued.plusDays(DAYS_TO_PAY),
@@ -504,9 +505,6 @@ record InvoicesSeed(String name, List<Invoice> invoices) implements SeedStep {
                 invoice.vatTotal(),
                 invoice.grossTotal(),
                 invoice.linesAsJson(null));
-        if (invoice.order() != null) {
-            procedures.call("call app.order_invoiced(?, ?)", invoice.order().id(), orderVersion);
-        }
         switch (invoice.status()) {
             case DRAFT -> {}
             case SENT -> send(procedures, invoice, buyer, issued, rate);

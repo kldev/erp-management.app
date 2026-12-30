@@ -51,7 +51,7 @@ public class CreateInvoice {
             case Result.Refused<Invoice>(var refusal) -> Result.refused(refusal);
             case Result.Ok<Invoice>(var invoice) -> {
                 writeSession.execute(() -> {
-                    invoices.create(invoice);
+                    invoices.create(invoice, null);
                     return invoice.id();
                 });
                 yield Result.ok(invoice.id());
