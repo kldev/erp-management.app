@@ -7,32 +7,20 @@ import erp.sales.domain.OrderLine;
 import erp.sales.domain.OrderStatus;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 @Component
 class DbInvoicedOrders implements InvoicedOrders {
 
     private final Orders orders;
-    private final JdbcClient db;
 
-    DbInvoicedOrders(Orders orders, @Qualifier("writeJdbc") JdbcClient db) {
+    DbInvoicedOrders(Orders orders) {
         this.orders = orders;
-        this.db = db;
     }
 
     @Override
     public Optional<InvoicedOrder> find(UUID id) {
         return orders.find(id).map(DbInvoicedOrders::toInvoiced);
-    }
-
-    @Override
-    public void markInvoiced(UUID id, long expectedVersion) {
-        db.sql("call app.order_invoiced(?, ?)")
-                .params(id, expectedVersion)
-                .query(Long.class)
-                .single();
     }
 
     private static InvoicedOrder toInvoiced(Order order) {

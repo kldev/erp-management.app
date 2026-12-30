@@ -146,12 +146,13 @@ class DbInvoices implements Invoices {
     }
 
     @Override
-    public void create(Invoice invoice) {
+    public void create(Invoice invoice, Long orderVersion) {
         var totals = invoice.totals();
-        db.sql("call app.invoice_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)")
+        db.sql("call app.invoice_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)")
                 .params(
                         invoice.id(),
                         invoice.orderId(),
+                        orderVersion,
                         invoice.customerId(),
                         invoice.deliveryCountry().value(),
                         invoice.dueDate(),

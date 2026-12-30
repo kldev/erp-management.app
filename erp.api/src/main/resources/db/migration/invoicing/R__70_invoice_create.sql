@@ -1,5 +1,5 @@
 create or replace procedure app.invoice_create(
-    p_id uuid, p_order_id uuid, p_customer_id uuid, p_delivery_country text, p_due_date date,
+    p_id uuid, p_order_id uuid, p_order_version bigint, p_customer_id uuid, p_delivery_country text, p_due_date date,
     p_currency text, p_net_total numeric, p_vat_total numeric, p_gross_total numeric, p_lines jsonb)
     language plpgsql
     -- Runs with the rights of its owner, so erp_app needs only EXECUTE and never touches the tables.
@@ -17,6 +17,12 @@ begin
         p_currency, p_net_total, p_vat_total, p_gross_total, app.current_actor());
 
     perform app.replace_invoice_lines(p_id, p_lines);
+
+    -- After the invoice: when two are created at once, the second one learns that the order has an invoice, and not
+    -- only that something has changed.
+    if p_order_id is not null then
+        call app.order_invoiced(p_order_id, p_order_version);
+    end if;
 end
 $$;
 
